@@ -80,7 +80,7 @@ APP="$ROOT/macos/build/ReleaseLocal/Ghostty.app"
 # 版本号靠上面的构建参数注入，那发生在签名之前，是安全的。
 ACTUAL_BUILD="$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
 if [ "$ACTUAL_BUILD" != "$BUILD_NUMBER" ]; then
-  echo "CFBundleVersion 注入失败（期望 $BUILD_NUMBER，实际 $ACTUAL_BUILD）" >&2
+  echo "CFBundleVersion 注入失败（期望 ${BUILD_NUMBER}，实际 ${ACTUAL_BUILD}）" >&2
   exit 1
 fi
 
