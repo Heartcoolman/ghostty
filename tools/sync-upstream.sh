@@ -41,7 +41,23 @@ fi
 [ -n "$TAG" ] || { echo "找不到可用的发布 tag，请用 --list 查看后手动指定" >&2; exit 1; }
 
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-echo "==> 当前分支 $BRANCH，目标 $TAG"
+echo "==> 当前分支 ${BRANCH}，目标 ${TAG}"
+
+# 当前分支可能基于上游 main，位置比最新发布 tag 更靠前。这种情况下 rebase 过去
+# 等于把代码回退掉，必须拦住。
+if git merge-base --is-ancestor "$TAG" HEAD 2>/dev/null; then
+  AHEAD="$(git rev-list --count "$TAG..HEAD")"
+  cat >&2 <<EOF
+
+当前分支已经包含 ${TAG}，并领先 ${AHEAD} 个提交，无需同步。
+继续 rebase 会把这些提交丢掉。
+
+如果确实想退回到该发布 tag，明确执行：
+  git reset --hard $TAG   然后重新应用汉化提交
+否则等官方发布更新的 tag 再跑本脚本。
+EOF
+  exit 1
+fi
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "工作区不干净，请先提交或 stash 后再同步" >&2
@@ -51,7 +67,7 @@ fi
 
 BACKUP="backup/${BRANCH}-$(git rev-parse --short HEAD)"
 git branch -f "$BACKUP"
-echo "==> 已留下回退点：$BACKUP（出问题就 git reset --hard $BACKUP）"
+echo "==> 已留下回退点：${BACKUP}（出问题就 git reset --hard ${BACKUP}）"
 
 echo "==> rebase 到 $TAG"
 if ! git rebase "$TAG"; then
