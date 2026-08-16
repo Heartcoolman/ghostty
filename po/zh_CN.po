@@ -836,7 +836,7 @@ msgstr "将标签页移至新窗口"
 
 #: src/input/command.zig:447
 msgid "Move the current tab to a new window."
-msgstr "将当前标签页移动到一个新的窗口。"
+msgstr "将当前标签页移动到新窗口。"
 
 #: src/input/command.zig:452
 msgid "Toggle Tab Overview"

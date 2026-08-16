@@ -569,9 +569,9 @@ class AppDelegate: NSObject,
             // may want to show this as a sheet on the focused window (especially if we're
             // opening a tab). I'm not sure.
             let alert = NSAlert()
-            alert.messageText = "Allow Ghostty to execute \"\(filename)\"?"
-            alert.addButton(withTitle: "Allow")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = String(localized: "Allow Ghostty to execute \"\(filename)\"?")
+            alert.addButton(withTitle: String(localized: "Allow"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.alertStyle = .warning
             switch alert.runModal() {
             case .alertFirstButtonReturn:
@@ -1179,8 +1179,8 @@ extension AppDelegate {
     }
 
     private func reloadDockMenu() {
-        let newWindow = NSMenuItem(title: "New Window", action: #selector(newWindow), keyEquivalent: "")
-        let newTab = NSMenuItem(title: "New Tab", action: #selector(newTab), keyEquivalent: "")
+        let newWindow = NSMenuItem(title: String(localized: "New Window"), action: #selector(newWindow), keyEquivalent: "")
+        let newTab = NSMenuItem(title: String(localized: "New Tab"), action: #selector(newTab), keyEquivalent: "")
 
         dockMenu.removeAllItems()
         dockMenu.addItem(newWindow)
@@ -1346,12 +1346,12 @@ extension AppDelegate {
             guard let error else { return }
             Task { @MainActor in
                 let alert = NSAlert()
-                alert.messageText = "Failed to Set Default Terminal"
-                alert.informativeText = """
+                alert.messageText = String(localized: "Failed to Set Default Terminal")
+                alert.informativeText = String(localized: """
                 Ghostty could not be set as the default terminal application.
 
                 Error: \(error.localizedDescription)
-                """
+                """)
                 alert.alertStyle = .warning
                 alert.runModal()
             }
@@ -1375,17 +1375,17 @@ extension AppDelegate: NSMenuItemValidation {
 
         case #selector(undo(_:)):
             if undoManager.canUndo {
-                item.title = "Undo \(undoManager.undoActionName)"
+                item.title = String(localized: "Undo \(undoManager.undoActionName)")
             } else {
-                item.title = "Undo"
+                item.title = String(localized: "Undo")
             }
             return undoManager.canUndo
 
         case #selector(redo(_:)):
             if undoManager.canRedo {
-                item.title = "Redo \(undoManager.redoActionName)"
+                item.title = String(localized: "Redo \(undoManager.redoActionName)")
             } else {
-                item.title = "Redo"
+                item.title = String(localized: "Redo")
             }
             return undoManager.canRedo
 
@@ -1410,9 +1410,9 @@ extension AppDelegate {
         if controllersNeedConfirmation.count == 1 {
             Task {
                 let response = await controllersNeedConfirmation[0].confirmCloseAsync(
-                    messageText: "Quit Ghostty?",
-                    informativeText: "The terminal still has a running process. If you quit, the process will be killed.",
-                    confirmButtonTitle: "Terminate",
+                    messageText: String(localized: "Quit Ghostty?"),
+                    informativeText: String(localized: "The terminal still has a running process. If you quit, the process will be killed."),
+                    confirmButtonTitle: String(localized: "Terminate"),
                 )
 
                 if [.OK, .alertFirstButtonReturn].contains(response) {
@@ -1425,7 +1425,7 @@ extension AppDelegate {
             return .terminateLater
         } else {
             let alert = NSAlert.reviewWindowsAlert(
-                messageText: "You have \(controllersNeedConfirmation.count) windows with running processes. Do you want to review these windows before quitting?"
+                messageText: String(localized: "You have \(controllersNeedConfirmation.count) windows with running processes. Do you want to review these windows before quitting?")
             )
 
             switch alert.runModal() {
@@ -1444,9 +1444,9 @@ extension AppDelegate {
         Task {
             for controller in controllers {
                 let response = await controller.confirmCloseAsync(
-                    messageText: "Quit Ghostty?",
-                    informativeText: "The terminal still has a running process. If you quit, the process will be killed.",
-                    confirmButtonTitle: "Terminate",
+                    messageText: String(localized: "Quit Ghostty?"),
+                    informativeText: String(localized: "The terminal still has a running process. If you quit, the process will be killed."),
+                    confirmButtonTitle: String(localized: "Terminate"),
                 )
 
                 if [.OK, .alertFirstButtonReturn].contains(response) {

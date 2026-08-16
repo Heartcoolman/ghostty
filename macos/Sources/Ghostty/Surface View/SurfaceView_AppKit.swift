@@ -574,8 +574,8 @@ extension Ghostty {
         func promptTitle() {
             // Create an alert dialog
             let alert = NSAlert()
-            alert.messageText = "Change Terminal Title"
-            alert.informativeText = "Leave blank to restore the default."
+            alert.messageText = String(localized: "Change Terminal Title")
+            alert.informativeText = String(localized: "Leave blank to restore the default.")
             alert.alertStyle = .informational
 
             // Add a text field to the alert
@@ -584,8 +584,8 @@ extension Ghostty {
             alert.accessoryView = textField
 
             // Add buttons
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
 
             // Make the text field the first responder so it gets focus
             alert.window.initialFirstResponder = textField

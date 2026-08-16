@@ -95,7 +95,7 @@ struct AboutView: View {
                     case .stable(let version):
                         PropertyRow(label: "Version", text: version, url: versionConfig.url)
                     case .tip:
-                        PropertyRow(label: "Version", text: "Tip Release")
+                        PropertyRow(label: "Version", text: String(localized: "Tip Release"))
                     case .other(let v):
                         PropertyRow(label: "Version", text: v)
                     case .none:
@@ -143,11 +143,11 @@ struct AboutView: View {
     }
 
     private struct PropertyRow: View {
-        private let label: String
+        private let label: LocalizedStringKey
         private let text: String
         private let url: URL?
 
-        init(label: String, text: String, url: URL? = nil) {
+        init(label: LocalizedStringKey, text: String, url: URL? = nil) {
             self.label = label
             self.text = text
             self.url = url

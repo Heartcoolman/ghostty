@@ -33,7 +33,7 @@ fn isInternal(name: []const u8) bool {
 
 /// Generate keywords from Config fields
 fn generateKeywords() []const u8 {
-    @setEvalBranchQuota(5000);
+    @setEvalBranchQuota(50000);
     var keywords: []const u8 = "";
     const config_fields = @typeInfo(Config).@"struct".field_names;
 
