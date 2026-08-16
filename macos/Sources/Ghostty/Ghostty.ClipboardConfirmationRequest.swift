@@ -26,22 +26,22 @@ extension Ghostty {
         /// request. The name is the requesting program's human friendly
         /// name, when the protocol carries one.
         func text(name: String? = nil) -> String {
-            let program = name.map { "\"\($0)\"" } ?? "An application"
+            let program = name.map { "\"\($0)\"" } ?? String(localized: "An application")
             switch self {
             case .paste:
-                return """
+                return String(localized: """
                 Pasting this text to the terminal may be dangerous as it looks like some commands may be executed.
-                """
+                """)
             case .osc_52_read, .kitty_read:
-                return """
+                return String(localized: """
                 \(program) is attempting to read from the clipboard.
                 The current clipboard contents are shown below.
-                """
+                """)
             case .osc_52_write, .kitty_write:
-                return """
+                return String(localized: """
                 \(program) is attempting to write to the clipboard.
                 The content to write is shown below.
-                """
+                """)
             }
         }
 
