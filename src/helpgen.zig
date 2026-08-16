@@ -7,6 +7,11 @@ const Config = @import("config/Config.zig");
 const Action = @import("cli/ghostty.zig").Action;
 const KeybindAction = @import("input/Binding.zig").Action;
 
+/// Simplified Chinese translations of the config field docs. Kept out of
+/// Config.zig so that file stays byte-identical to upstream; fields absent
+/// here fall back to the English doc comments.
+const zh_docs = @import("config/docs_zh_CN.zig");
+
 pub fn main(init: std.process.Init) !void {
     var buf: [4096]u8 = undefined;
     var stdout = std.Io.File.stdout().writerStreaming(init.io, &buf);
@@ -60,7 +65,10 @@ fn genConfigField(
         const key = if (name[0] == '@') name[2 .. name.len - 1] else name;
         if (!std.mem.eql(u8, key, field)) continue;
 
-        const comment = try extractDocComments(alloc, ast, @intCast(i - 1), tokens);
+        const comment = if (comptime @hasDecl(zh_docs, field))
+            try renderMultiline(alloc, @field(zh_docs, field))
+        else
+            try extractDocComments(alloc, ast, @intCast(i - 1), tokens);
         try writer.writeAll("pub const ");
         try writer.writeAll(name);
         try writer.writeAll(": [:0]const u8 = \n");
@@ -133,6 +141,21 @@ fn genKeybindActions(alloc: std.mem.Allocator, writer: *std.Io.Writer) !void {
     }
 
     try writer.writeAll("};\n");
+}
+
+/// Render plain text as a Zig multiline string literal, matching the shape
+/// that extractDocComments produces.
+fn renderMultiline(alloc: std.mem.Allocator, text: []const u8) ![]const u8 {
+    var buffer: std.Io.Writer.Allocating = .init(alloc);
+    defer buffer.deinit();
+    var it = std.mem.splitScalar(u8, text, '\n');
+    while (it.next()) |line| {
+        try buffer.writer.writeAll("    \\\\");
+        try buffer.writer.writeAll(line);
+        try buffer.writer.writeAll("\n");
+    }
+    try buffer.writer.writeAll(";\n");
+    return buffer.toOwnedSlice();
 }
 
 fn extractDocComments(
