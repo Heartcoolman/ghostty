@@ -32,3 +32,6 @@ glad.zip
 vgcore.*
 
 /sprite_face_test*
+
+# 汉化版发布产物（tools/release-zh.sh 生成）
+/dist-zh/
