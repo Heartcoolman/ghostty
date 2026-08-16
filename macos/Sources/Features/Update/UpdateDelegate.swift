@@ -10,9 +10,14 @@ extension UpdateDriver: SPUUpdaterDelegate {
         // Sparkle supports a native concept of "channels" but it requires that
         // you share a single appcast file. We don't want to do that so we
         // do this instead.
+        //
+        // This fork tracks upstream releases only, so both channels resolve to
+        // the same appcast. Keeping the switch exhaustive means an upstream
+        // change to the channel enum still fails to compile here rather than
+        // silently pointing a channel at the wrong feed.
         switch appDelegate.ghostty.config.autoUpdateChannel {
-        case .tip: return "https://tip.files.ghostty.org/appcast.xml"
-        case .stable: return "https://release.files.ghostty.org/appcast.xml"
+        case .tip, .stable:
+            return "https://github.com/Heartcoolman/ghostty/releases/latest/download/appcast.xml"
         }
     }
 
