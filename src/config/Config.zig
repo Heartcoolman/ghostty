@@ -102,168 +102,130 @@ pub const compatibility = std.StaticStringMap(
     .{ "scrollback-limit", cli.compatibilityRenamed(Config, "scrollback-limit-bytes") },
 });
 
-/// Set Ghostty's graphical user interface language to a language other than the
-/// system default language. For example:
+/// 将 Ghostty 图形界面的语言设置为系统默认语言以外的语言。例如：
 ///
 ///     language = de
 ///
-/// will force the strings in Ghostty's graphical user interface to be in German
-/// rather than the system default.
+/// 会强制 Ghostty 图形界面中的文本使用德语，而非系统默认语言。
 ///
-/// This will not affect the language used by programs run _within_ Ghostty.
-/// Those will continue to use the default system language. There are also many
-/// non-GUI elements in Ghostty that are not translated - this setting will have
-/// no effect on those.
+/// 该设置不影响在 Ghostty _内部_ 运行的程序所使用的语言，那些程序仍会使用系统
+/// 默认语言。Ghostty 中还有许多非图形界面元素未被翻译，该设置对它们同样无效。
 ///
-/// Warning: This setting cannot be reloaded at runtime. To change the language
-/// you must fully restart Ghostty.
+/// 警告：该设置无法在运行时重新加载。要更改语言，必须完全重启 Ghostty。
 ///
-/// GTK only.
-/// Available since 1.3.0.
+/// 仅限 GTK。
+/// 自 1.3.0 起可用。
 language: ?[:0]const u8 = null,
 
-/// The font families to use.
+/// 要使用的字体族。
 ///
-/// You can generate the list of valid values using the CLI:
+/// 可以用以下命令生成有效取值的列表：
 ///
 ///     ghostty +list-fonts
 ///
-/// This configuration can be repeated multiple times to specify preferred
-/// fallback fonts when the requested codepoint is not available in the primary
-/// font. This is particularly useful for multiple languages, symbolic fonts,
-/// etc.
+/// 该配置可重复多次，用于指定主字体缺少所需码位时的备选回退字体。这在处理多语言、
+/// 符号字体等场景下尤为有用。
 ///
-/// Notes on emoji specifically: On macOS, Ghostty by default will always use
-/// Apple Color Emoji and on Linux will always use Noto Emoji. You can
-/// override this behavior by specifying a font family here that contains
-/// emoji glyphs.
+/// 关于 emoji 的说明：在 macOS 上 Ghostty 默认始终使用 Apple Color Emoji，
+/// 在 Linux 上则始终使用 Noto Emoji。若要改变该行为，可在此指定一个包含 emoji
+/// 字形的字体族。
 ///
-/// The specific styles (bold, italic, bold italic) do not need to be
-/// explicitly set. If a style is not set, then the regular style (font-family)
-/// will be searched for stylistic variants. If a stylistic variant is not
-/// found, Ghostty will use the regular style. This prevents falling back to a
-/// different font family just to get a style such as bold. This also applies
-/// if you explicitly specify a font family for a style. For example, if you
-/// set `font-family-bold = FooBar` and "FooBar" cannot be found, Ghostty will
-/// use whatever font is set for `font-family` for the bold style.
+/// 各具体样式（粗体、斜体、粗斜体）无需显式设置。若某个样式未设置，Ghostty 会
+/// 在常规样式（font-family）中查找对应的样式变体；若找不到样式变体，则使用常规
+/// 样式。这样可避免仅为获得粗体之类的样式而回退到另一个字体族。即使显式为某个
+/// 样式指定了字体族，该规则同样适用：例如设置了 `font-family-bold = FooBar`
+/// 但找不到 “FooBar”，Ghostty 会在粗体样式下使用 `font-family` 所设置的字体。
 ///
-/// Finally, some styles may be synthesized if they are not supported.
-/// For example, if a font does not have an italic style and no alternative
-/// italic font is specified, Ghostty will synthesize an italic style by
-/// applying a slant to the regular style. If you want to disable these
-/// synthesized styles then you can use the `font-style` configurations
-/// as documented below.
+/// 最后，不受支持的样式可能会被合成。例如某字体没有斜体样式且未指定替代的斜体
+/// 字体时，Ghostty 会对常规样式施加倾斜来合成斜体。若要禁用这些合成样式，可使用
+/// 下文说明的 `font-style` 系列配置。
 ///
-/// You can disable styles completely by using the `font-style` set of
-/// configurations. See the documentation for `font-style` for more information.
+/// 使用 `font-style` 系列配置可以完全禁用某个样式。详见 `font-style` 的说明。
 ///
-/// If you want to overwrite a previous set value rather than append a fallback,
-/// specify the value as `""` (empty string) to reset the list and then set the
-/// new values. For example:
+/// 若希望覆盖此前设置的值而非追加回退字体，可将取值指定为 `""`（空字符串）以重置
+/// 列表，然后再设置新值。例如：
 ///
 ///     font-family = ""
 ///     font-family = "My Favorite Font"
 ///
-/// Setting any of these as CLI arguments will automatically clear the
-/// values set in configuration files so you don't need to specify
-/// `--font-family=""` before setting a new value. You only need to specify
-/// this within config files if you want to clear previously set values in
-/// configuration files or on the CLI if you want to clear values set on the
-/// CLI.
+/// 以 CLI 参数形式设置其中任意一项时，会自动清除配置文件中已设置的值，因此无需在
+/// 设置新值前先指定 `--font-family=""`。只有在配置文件中需要清除此前配置文件设置的
+/// 值，或在 CLI 上需要清除 CLI 上设置的值时，才需要显式指定。
 @"font-family": RepeatableString = .{},
 @"font-family-bold": RepeatableString = .{},
 @"font-family-italic": RepeatableString = .{},
 @"font-family-bold-italic": RepeatableString = .{},
 
-/// The named font style to use for each of the requested terminal font styles.
-/// This looks up the style based on the font style string advertised by the
-/// font itself. For example, "Iosevka Heavy" has a style of "Heavy".
+/// 为各类终端字体样式指定所用的具名字体样式。查找依据是字体自身声明的样式字符串，
+/// 例如 “Iosevka Heavy” 的样式为 “Heavy”。
 ///
-/// You can also use these fields to completely disable a font style. If you set
-/// the value of the configuration below to literal `false` then that font style
-/// will be disabled. If the running program in the terminal requests a disabled
-/// font style, the regular font style will be used instead.
+/// 这些字段也可用于完全禁用某个字体样式：若将下列配置的值设为字面量 `false`，
+/// 该字体样式即被禁用。当终端中运行的程序请求一个已禁用的字体样式时，将改用常规
+/// 字体样式。
 ///
-/// These are only valid if its corresponding font-family is also specified. If
-/// no font-family is specified, then the font-style is ignored unless you're
-/// disabling the font style.
+/// 只有在对应的 font-family 也已指定时，这些设置才有效。若未指定 font-family，
+/// 则 font-style 会被忽略，除非是用于禁用该字体样式。
 @"font-style": FontStyle = .{ .default = {} },
 @"font-style-bold": FontStyle = .{ .default = {} },
 @"font-style-italic": FontStyle = .{ .default = {} },
 @"font-style-bold-italic": FontStyle = .{ .default = {} },
 
-/// Control whether Ghostty should synthesize a style if the requested style is
-/// not available in the specified font-family.
+/// 控制当所指定的 font-family 中不存在所请求的样式时，Ghostty 是否合成该样式。
 ///
-/// Ghostty can synthesize bold, italic, and bold italic styles if the font
-/// does not have a specific style. For bold, this is done by drawing an
-/// outline around the glyph of varying thickness. For italic, this is done by
-/// applying a slant to the glyph. For bold italic, both of these are applied.
+/// Ghostty 可以在字体缺少特定样式时合成粗体、斜体和粗斜体。粗体通过为字形描绘
+/// 不同粗细的轮廓实现，斜体通过对字形施加倾斜实现，粗斜体则同时应用两者。
 ///
-/// Synthetic styles are not perfect and will generally not look as good
-/// as a font that has the style natively. However, they are useful to
-/// provide styled text when the font does not have the style.
+/// 合成样式并不完美，通常不如字体原生具备的样式美观，但可以在字体缺少该样式时
+/// 提供带样式的文本。
 ///
-/// Set this to "false" or "true" to disable or enable synthetic styles
-/// completely. You can disable specific styles using "no-bold", "no-italic",
-/// and "no-bold-italic". You can disable multiple styles by separating them
-/// with a comma. For example, "no-bold,no-italic".
+/// 将其设为 "false" 或 "true" 可完全禁用或启用合成样式。也可以用 "no-bold"、
+/// "no-italic" 和 "no-bold-italic" 禁用特定样式，多个样式之间用逗号分隔，
+/// 例如 "no-bold,no-italic"。
 ///
-/// Available style keys are: `bold`, `italic`, `bold-italic`.
+/// 可用的样式键为：`bold`、`italic`、`bold-italic`。
 ///
-/// If synthetic styles are disabled, then the regular style will be used
-/// instead if the requested style is not available. If the font has the
-/// requested style, then the font will be used as-is since the style is
-/// not synthetic.
+/// 若合成样式被禁用，则在所请求的样式不可用时改用常规样式。若字体本身具备所请求的
+/// 样式，则直接使用该字体，因为此时样式并非合成而来。
 ///
-/// Warning: An easy mistake is to disable `bold` or `italic` but not
-/// `bold-italic`. Disabling only `bold` or `italic` will NOT disable either
-/// in the `bold-italic` style. If you want to disable `bold-italic`, you must
-/// explicitly disable it. You cannot partially disable `bold-italic`.
+/// 警告：一个常见错误是禁用了 `bold` 或 `italic` 却未禁用 `bold-italic`。
+/// 仅禁用 `bold` 或 `italic` 并不会禁用 `bold-italic` 样式中的任何一部分。
+/// 若要禁用 `bold-italic`，必须显式禁用它，且无法只禁用其中一部分。
 ///
-/// By default, synthetic styles are enabled.
+/// 默认启用合成样式。
 @"font-synthetic-style": FontSyntheticStyle = .{},
 
-/// Apply a font feature. To enable multiple font features you can repeat
-/// this multiple times or use a comma-separated list of feature settings.
+/// 应用字体特性。要启用多个字体特性，可重复该配置多次，或使用逗号分隔的特性设置
+/// 列表。
 ///
-/// The syntax for feature settings is as follows, where `feat` is a feature:
+/// 特性设置的语法如下，其中 `feat` 表示一个特性：
 ///
-///   * Enable features with e.g. `feat`, `+feat`, `feat on`, `feat=1`.
-///   * Disabled features with e.g. `-feat`, `feat off`, `feat=0`.
-///   * Set a feature value with e.g. `feat=2`, `feat = 3`, `feat 4`.
-///   * Feature names may be wrapped in quotes, meaning this config should be
-///     syntactically compatible with the `font-feature-settings` CSS property.
+///   * 启用特性可写作 `feat`、`+feat`、`feat on`、`feat=1`。
+///   * 禁用特性可写作 `-feat`、`feat off`、`feat=0`。
+///   * 设置特性取值可写作 `feat=2`、`feat = 3`、`feat 4`。
+///   * 特性名可用引号包裹，因此该配置在语法上与 CSS 的 `font-feature-settings`
+///     属性兼容。
 ///
-/// The syntax is fairly loose, but invalid settings will be silently ignored.
+/// 语法较为宽松，但无效的设置会被静默忽略。
 ///
-/// The font feature will apply to all fonts rendered by Ghostty. A future
-/// enhancement will allow targeting specific faces.
+/// 字体特性会应用于 Ghostty 渲染的所有字体。后续增强会支持针对特定字形集设置。
 ///
-/// To disable programming ligatures, use `-calt` since this is the typical
-/// feature name for programming ligatures. To look into what font features
-/// your font has and what they do, use a font inspection tool such as
-/// [fontdrop.info](https://fontdrop.info).
+/// 要禁用编程连字，请使用 `-calt`，这是编程连字的常用特性名。要了解字体具备哪些
+/// 特性及其作用，可使用 [fontdrop.info](https://fontdrop.info) 之类的字体检查工具。
 ///
-/// To generally disable most ligatures, use `-calt, -liga, -dlig`.
+/// 要大体上禁用多数连字，请使用 `-calt, -liga, -dlig`。
 @"font-feature": RepeatableString = .{},
 
-/// Font size in points. This value can be a non-integer and the nearest integer
-/// pixel size will be selected. If you have a high dpi display where 1pt = 2px
-/// then you can get an odd numbered pixel size by specifying a half point.
+/// 以磅为单位的字号。该值可以不是整数，实际会选取最接近的整数像素尺寸。若使用
+/// 高 DPI 显示器且 1pt = 2px，则可通过指定半磅值得到奇数像素尺寸。
 ///
-/// For example, 13.5pt @ 2px/pt = 27px
+/// 例如：13.5pt @ 2px/pt = 27px
 ///
-/// Changing this configuration at runtime will only affect existing
-/// terminals that have NOT manually adjusted their font size in some way
-/// (e.g. increased or decreased the font size). Terminals that have manually
-/// adjusted their font size will retain their manually adjusted size.
-/// Otherwise, the font size of existing terminals will be updated on
-/// reload.
+/// 在运行时更改该配置，只会影响未曾手动调整过字号的现有终端（例如未放大或缩小过
+/// 字号的终端）。手动调整过字号的终端会保留其手动调整后的尺寸。除此之外，现有终端
+/// 的字号会在重新加载配置时更新。
 ///
-/// On Linux with GTK, font size is scaled according to both display-wide and
-/// text-specific scaling factors, which are often managed by your desktop
-/// environment (e.g. the GNOME display scale and large text settings).
+/// 在使用 GTK 的 Linux 上，字号会同时按显示器整体缩放系数和文本专用缩放系数进行
+/// 缩放，这些系数通常由桌面环境管理（例如 GNOME 的显示缩放与大号文本设置）。
 @"font-size": f32 = switch (builtin.os.tag) {
     // On macOS we default a little bigger since this tends to look better. This
     // is purely subjective but this is easy to modify.
@@ -271,380 +233,311 @@ language: ?[:0]const u8 = null,
     else => 12,
 },
 
-/// A repeatable configuration to set one or more font variations values for
-/// a variable font. A variable font is a single font, usually with a filename
-/// ending in `-VF.ttf` or `-VF.otf` that contains one or more configurable axes
-/// for things such as weight, slant, etc. Not all fonts support variations;
-/// only fonts that explicitly state they are variable fonts will work.
+/// 可重复的配置，用于为可变字体设置一个或多个字体变体值。可变字体是单个字体文件，
+/// 文件名通常以 `-VF.ttf` 或 `-VF.otf` 结尾，其中包含一个或多个可配置的轴，用于
+/// 控制字重、倾斜等属性。并非所有字体都支持变体，只有明确声明为可变字体的字体
+/// 才有效。
 ///
-/// The format of this is `id=value` where `id` is the axis identifier. An axis
-/// identifier is always a 4 character string, such as `wght`. To get the list
-/// of supported axes, look at your font documentation or use a font inspection
-/// tool.
+/// 格式为 `id=value`，其中 `id` 是轴标识符。轴标识符始终是 4 个字符的字符串，
+/// 例如 `wght`。要获取受支持的轴列表，请查阅字体文档或使用字体检查工具。
 ///
-/// Invalid ids and values are usually ignored. For example, if a font only
-/// supports weights from 100 to 700, setting `wght=800` will do nothing (it
-/// will not be clamped to 700). You must consult your font's documentation to
-/// see what values are supported.
+/// 无效的标识符和取值通常会被忽略。例如某字体只支持 100 到 700 的字重，设置
+/// `wght=800` 不会产生任何效果（也不会被钳制到 700）。必须查阅字体文档以了解
+/// 其支持的取值范围。
 ///
-/// Common axes are: `wght` (weight), `slnt` (slant), `ital` (italic), `opsz`
-/// (optical size), `wdth` (width), `GRAD` (gradient), etc.
+/// 常见的轴有：`wght`（字重）、`slnt`（倾斜）、`ital`（斜体）、`opsz`（视觉尺寸）、
+/// `wdth`（宽度）、`GRAD`（梯度）等。
 @"font-variation": RepeatableFontVariation = .{},
 @"font-variation-bold": RepeatableFontVariation = .{},
 @"font-variation-italic": RepeatableFontVariation = .{},
 @"font-variation-bold-italic": RepeatableFontVariation = .{},
 
-/// Force one or a range of Unicode codepoints to map to a specific named font.
-/// This is useful if you want to support special symbols or if you want to use
-/// specific glyphs that render better for your specific font.
+/// 强制将某个或某段范围的 Unicode 码位映射到指定的具名字体。当需要支持特殊符号，
+/// 或希望使用在特定字体下渲染效果更好的字形时，该配置很有用。
 ///
-/// The syntax is `codepoint=fontname` where `codepoint` is either a single
-/// codepoint or a range. Codepoints must be specified as full Unicode
-/// hex values, such as `U+ABCD`. Codepoints ranges are specified as
-/// `U+ABCD-U+DEFG`. You can specify multiple ranges for the same font separated
-/// by commas, such as `U+ABCD-U+DEFG,U+1234-U+5678=fontname`. The font name is
-/// the same value as you would use for `font-family`.
+/// 语法为 `codepoint=fontname`，其中 `codepoint` 是单个码位或一段范围。码位必须
+/// 写成完整的 Unicode 十六进制值，例如 `U+ABCD`；码位范围写作 `U+ABCD-U+DEFG`。
+/// 同一字体可用逗号分隔多个范围，例如 `U+ABCD-U+DEFG,U+1234-U+5678=fontname`。
+/// 字体名与 `font-family` 所用的取值相同。
 ///
-/// This configuration can be repeated multiple times to specify multiple
-/// codepoint mappings.
+/// 该配置可重复多次，以指定多组码位映射。
 ///
-/// Changing this configuration at runtime will only affect new terminals,
-/// i.e. new windows, tabs, etc.
+/// 在运行时更改该配置只会影响新建的终端，即新窗口、新标签页等。
 @"font-codepoint-map": RepeatableCodepointMap = .{},
 
-/// Map specific Unicode codepoints to replacement values when copying text
-/// to clipboard.
+/// 将特定 Unicode 码位映射为替换值，在复制文本到剪贴板时生效。
 ///
-/// This configuration allows you to replace specific Unicode characters with
-/// other characters or strings when copying terminal content to the clipboard.
-/// This is useful for converting special terminal symbols to more compatible
-/// characters for pasting into other applications.
+/// 该配置可在将终端内容复制到剪贴板时，把特定 Unicode 字符替换为其他字符或字符串。
+/// 这对于把终端特殊符号转换为兼容性更好的字符、便于粘贴到其他应用中很有用。
 ///
-/// The syntax is similar to `font-codepoint-map`:
-/// - Single codepoint: `U+1234=U+ABCD` or `U+1234=replacement_text`
-/// - Codepoint range: `U+1234-U+5678=U+ABCD`
+/// 语法与 `font-codepoint-map` 类似：
+/// - 单个码位：`U+1234=U+ABCD` 或 `U+1234=replacement_text`
+/// - 码位范围：`U+1234-U+5678=U+ABCD`
 ///
-/// Examples:
-/// - `clipboard-codepoint-map = U+2500=U+002D` (box drawing horizontal → hyphen)
-/// - `clipboard-codepoint-map = U+2502=U+007C` (box drawing vertical → pipe)
-/// - `clipboard-codepoint-map = U+03A3=SUM` (Greek sigma → "SUM")
+/// 示例：
+/// - `clipboard-codepoint-map = U+2500=U+002D`（制表符水平线 → 连字符）
+/// - `clipboard-codepoint-map = U+2502=U+007C`（制表符竖线 → 竖线符）
+/// - `clipboard-codepoint-map = U+03A3=SUM`（希腊字母 sigma → "SUM"）
 ///
-/// This configuration can be repeated multiple times to specify multiple
-/// mappings. Later entries take priority over earlier ones for overlapping
-/// ranges.
+/// 该配置可重复多次，以指定多组映射。范围重叠时，靠后的条目优先。
 ///
-/// Note: This only applies to text copying operations, not URL copying.
+/// 注意：该配置仅作用于文本复制操作，不影响 URL 复制。
 @"clipboard-codepoint-map": RepeatableClipboardCodepointMap = .{},
 
-/// Draw fonts with a thicker stroke, if supported.
-/// This is currently only supported on macOS.
+/// 在受支持时以更粗的笔画绘制字体。
+/// 目前仅在 macOS 上受支持。
 @"font-thicken": bool = false,
 
-/// Strength of thickening when `font-thicken` is enabled.
+/// 启用 `font-thicken` 时的加粗强度。
 ///
-/// Valid values are integers between `0` and `255`. `0` does not correspond to
-/// *no* thickening, rather it corresponds to the lightest available thickening.
+/// 有效值为 `0` 到 `255` 之间的整数。`0` 并不表示 *不* 加粗，而是表示可用的最轻
+/// 加粗程度。
 ///
-/// Has no effect when `font-thicken` is set to `false`.
+/// 当 `font-thicken` 设为 `false` 时该配置无效。
 ///
-/// This is currently only supported on macOS.
+/// 目前仅在 macOS 上受支持。
 @"font-thicken-strength": u8 = 255,
 
-/// Locations to break font shaping into multiple runs.
+/// 将字体整形拆分为多个 run 的断点位置。
 ///
-/// A "run" is a contiguous segment of text that is shaped together. "Shaping"
-/// is the process of converting text (codepoints) into glyphs (renderable
-/// characters). This is how ligatures are formed, among other things.
-/// For example, if a coding font turns "!=" into a single glyph, then it
-/// must see "!" and "=" next to each other in a single run. When a run
-/// is broken, the text is shaped separately. To continue our example, if
-/// "!" is at the end of one run and "=" is at the start of the next run,
-/// then the ligature will not be formed.
+/// “run” 指一段被整体整形的连续文本。“整形”是把文本（码位）转换为字形（可渲染字符）
+/// 的过程，连字等效果正是由此形成。例如某编程字体会把 "!=" 合成为单个字形，那么它
+/// 必须在同一个 run 中看到相邻的 "!" 与 "="。当 run 被拆断时，两侧文本会被分别整形。
+/// 沿用上例，若 "!" 位于某个 run 的末尾而 "=" 位于下一个 run 的开头，连字便不会形成。
 ///
-/// Ghostty breaks runs at certain points to improve readability or usability.
-/// For example, Ghostty by default will break runs under the cursor so that
-/// text editing can see the individual characters rather than a ligature.
-/// This configuration lets you configure this behavior.
+/// Ghostty 会在某些位置拆断 run，以提升可读性或易用性。例如 Ghostty 默认会在光标
+/// 所在处拆断 run，使文本编辑时能看到单个字符而非连字。该配置用于调整这一行为。
 ///
-/// Combine values with a comma to set multiple options. Prefix an
-/// option with "no-" to disable it. Enabling and disabling options
-/// can be done at the same time.
+/// 用逗号组合多个取值可同时设置多个选项。在选项前加 "no-" 前缀表示禁用。启用与禁用
+/// 可以同时进行。
 ///
-/// Available options:
+/// 可用选项：
 ///
-///   * `cursor` - Break runs under the cursor.
+///   * `cursor` - 在光标处拆断 run。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"font-shaping-break": FontShapingBreak = .{},
 
-/// What color space to use when performing alpha blending.
+/// 执行 alpha 混合时使用的色彩空间。
 ///
-/// This affects the appearance of text and of any images with transparency.
-/// Additionally, custom shaders will receive colors in the configured space.
+/// 该配置影响文本以及任何带透明度的图像的外观。此外，自定义着色器接收到的颜色也
+/// 处于所配置的色彩空间中。
 ///
-/// On macOS the default is `native`, on all other platforms the default is
-/// `linear-corrected`.
+/// 在 macOS 上默认值为 `native`，在其他所有平台上默认值为 `linear-corrected`。
 ///
-/// Valid values:
+/// 有效值：
 ///
-/// * `native` - Perform alpha blending in the native color space for the OS.
-///   On macOS this corresponds to Display P3, and on Linux it's sRGB.
+/// * `native` - 在操作系统的原生色彩空间中执行 alpha 混合。在 macOS 上对应
+///   Display P3，在 Linux 上为 sRGB。
 ///
-/// * `linear` - Perform alpha blending in linear space. This will eliminate
-///   the darkening artifacts around the edges of text that are very visible
-///   when certain color combinations are used (e.g. red / green), but makes
-///   dark text look much thinner than normal and light text much thicker.
-///   This is also sometimes known as "gamma correction".
+/// * `linear` - 在线性空间中执行 alpha 混合。这可消除文本边缘的变暗瑕疵——在某些
+///   颜色组合（如红/绿）下该瑕疵非常明显——但会使深色文本显得比正常细得多，浅色
+///   文本则显得粗得多。该做法有时也称为“伽马校正”。
 ///
-/// * `linear-corrected` - Same as `linear`, but with a correction step applied
-///   for text that makes it look nearly or completely identical to `native`,
-///   but without any of the darkening artifacts.
+/// * `linear-corrected` - 与 `linear` 相同，但对文本施加了一步校正，使其外观与
+///   `native` 几乎或完全一致，同时不带任何变暗瑕疵。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"alpha-blending": AlphaBlending =
     if (builtin.os.tag == .macos)
         .native
     else
         .@"linear-corrected",
 
-/// All of the configurations behavior adjust various metrics determined by the
-/// font. The values can be integers (1, -1, etc.) or a percentage (20%, -15%,
-/// etc.). In each case, the values represent the amount to change the original
-/// value.
+/// 以下这些配置用于调整由字体决定的各项度量。取值可以是整数（1、-1 等）或百分比
+/// （20%、-15% 等）。两种情况下，取值都表示在原值基础上的变化量。
 ///
-/// For example, a value of `1` increases the value by 1; it does not set it to
-/// literally 1. A value of `20%` increases the value by 20%. And so on.
+/// 例如取值 `1` 表示把该值增加 1，而不是把它设为字面量 1；取值 `20%` 表示把该值
+/// 增加 20%，以此类推。
 ///
-/// There is little to no validation on these values so the wrong values (e.g.
-/// `-100%`) can cause the terminal to be unusable. Use with caution and reason.
+/// 这些取值几乎不做校验，因此错误的取值（例如 `-100%`）可能导致终端无法使用。请
+/// 谨慎且合理地使用。
 ///
-/// Some values are clamped to minimum or maximum values. This can make it
-/// appear that certain values are ignored. For example, many `*-thickness`
-/// adjustments cannot go below 1px.
+/// 部分取值会被钳制到最小值或最大值，这可能让人误以为某些取值被忽略了。例如许多
+/// `*-thickness` 调整不能低于 1px。
 ///
-/// `adjust-cell-height` has some additional behaviors to describe:
+/// `adjust-cell-height` 还有一些额外行为需要说明：
 ///
-///   * The font will be centered vertically in the cell.
+///   * 字体会在单元格中垂直居中。
 ///
-///   * The cursor will remain the same size as the font, but may be
-///     adjusted separately with `adjust-cursor-height`.
+///   * 光标尺寸与字体保持一致，但可通过 `adjust-cursor-height` 单独调整。
 ///
-///   * Powerline glyphs will be adjusted along with the cell height so
-///     that things like status lines continue to look aligned.
+///   * Powerline 字形会随单元格高度一同调整，使状态栏之类的元素保持对齐。
 @"adjust-cell-width": ?MetricModifier = null,
 @"adjust-cell-height": ?MetricModifier = null,
-/// Distance in pixels or percentage adjustment from the bottom of the cell to the text baseline.
-/// Increase to move baseline UP, decrease to move baseline DOWN.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 从单元格底部到文本基线的距离，以像素或百分比形式调整。
+/// 增大该值使基线上移，减小该值使基线下移。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-font-baseline": ?MetricModifier = null,
-/// Distance in pixels or percentage adjustment from the top of the cell to the top of the underline.
-/// Increase to move underline DOWN, decrease to move underline UP.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 从单元格顶部到下划线顶部的距离，以像素或百分比形式调整。
+/// 增大该值使下划线下移，减小该值使下划线上移。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-underline-position": ?MetricModifier = null,
-/// Thickness in pixels of the underline.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 下划线的粗细，以像素为单位。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-underline-thickness": ?MetricModifier = null,
-/// Distance in pixels or percentage adjustment from the top of the cell to the top of the strikethrough.
-/// Increase to move strikethrough DOWN, decrease to move strikethrough UP.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 从单元格顶部到删除线顶部的距离，以像素或百分比形式调整。
+/// 增大该值使删除线下移，减小该值使删除线上移。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-strikethrough-position": ?MetricModifier = null,
-/// Thickness in pixels or percentage adjustment of the strikethrough.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 删除线的粗细，以像素或百分比形式调整。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-strikethrough-thickness": ?MetricModifier = null,
-/// Distance in pixels or percentage adjustment from the top of the cell to the top of the overline.
-/// Increase to move overline DOWN, decrease to move overline UP.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 从单元格顶部到上划线顶部的距离，以像素或百分比形式调整。
+/// 增大该值使上划线下移，减小该值使上划线上移。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-overline-position": ?MetricModifier = null,
-/// Thickness in pixels or percentage adjustment of the overline.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 上划线的粗细，以像素或百分比形式调整。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-overline-thickness": ?MetricModifier = null,
-/// Thickness in pixels or percentage adjustment of the bar cursor and outlined rect cursor.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 竖线光标与空心矩形光标的粗细，以像素或百分比形式调整。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-cursor-thickness": ?MetricModifier = null,
-/// Height in pixels or percentage adjustment of the cursor. Currently applies to all cursor types:
-/// bar, rect, and outlined rect.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 光标高度，以像素或百分比形式调整。目前适用于全部光标类型：竖线、实心矩形和
+/// 空心矩形。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-cursor-height": ?MetricModifier = null,
-/// Thickness in pixels or percentage adjustment of box drawing characters.
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 制表符（box drawing）字符的粗细，以像素或百分比形式调整。
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 @"adjust-box-thickness": ?MetricModifier = null,
-/// Height in pixels or percentage adjustment of maximum height for nerd font icons.
+/// Nerd Font 图标最大高度的调整量，以像素或百分比形式给出。
 ///
-/// A positive (negative) value will increase (decrease) the maximum icon
-/// height. This may not affect all icons equally: the effect depends on whether
-/// the default size of the icon is height-constrained, which in turn depends on
-/// the aspect ratio of both the icon and your primary font.
+/// 正值（负值）会增大（减小）图标的最大高度。该调整对各图标的影响未必一致：具体
+/// 取决于图标的默认尺寸是否受高度约束，而这又取决于图标与主字体各自的宽高比。
 ///
-/// Certain icons designed for box drawing and terminal graphics, such as
-/// Powerline symbols, are not affected by this option.
+/// 某些为制表绘图和终端图形设计的图标（例如 Powerline 符号）不受该选项影响。
 ///
-/// See the notes about adjustments in `adjust-cell-width`.
+/// 参见 `adjust-cell-width` 中关于调整值的说明。
 ///
-/// Available in: 1.2.0
+/// 自 1.2.0 起可用。
 @"adjust-icon-height": ?MetricModifier = null,
 
-/// The method to use for calculating the cell width of a grapheme cluster.
-/// The default value is `unicode` which uses the Unicode standard to determine
-/// grapheme width. This results in correct grapheme width but may result in
-/// cursor-desync issues with some programs (such as shells) that may use a
-/// legacy method such as `wcswidth`.
+/// 计算字素簇单元格宽度所用的方法。默认值为 `unicode`，即依据 Unicode 标准判定
+/// 字素宽度。这样能得到正确的字素宽度，但对于使用 `wcswidth` 等旧式方法的程序
+/// （例如某些 shell），可能出现光标错位问题。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-/// * `legacy` - Use a legacy method to determine grapheme width, such as
-///   wcswidth This maximizes compatibility with legacy programs but may result
-///   in incorrect grapheme width for certain graphemes such as skin-tone
-///   emoji, non-English characters, etc.
+/// * `legacy` - 使用 wcswidth 之类的旧式方法判定字素宽度。这样与旧式程序的兼容性
+///   最好，但对肤色 emoji、非英文字符等特定字素可能得到错误的宽度。
 ///
-///   This is called "legacy" and not something more specific because the
-///   behavior is undefined and we want to retain the ability to modify it.
-///   For example, we may or may not use libc `wcswidth` now or in the future.
+///   之所以称为 “legacy” 而非更具体的名称，是因为其行为未作定义，我们希望保留
+///   修改它的余地。例如现在或将来我们未必使用 libc 的 `wcswidth`。
 ///
-/// * `unicode` - Use the Unicode standard to determine grapheme width.
+/// * `unicode` - 依据 Unicode 标准判定字素宽度。
 ///
-/// If a running program explicitly enables terminal mode 2027, then `unicode`
-/// width will be forced regardless of this configuration. When mode 2027 is
-/// reset, this configuration will be used again.
+/// 若运行中的程序显式启用了终端模式 2027，则无论该配置为何都会强制使用 `unicode`
+/// 宽度；当模式 2027 被重置后，该配置重新生效。
 ///
-/// This configuration can be changed at runtime but will not affect existing
-/// terminals. Only new terminals will use the new configuration.
+/// 该配置可在运行时更改，但不影响现有终端，只有新建终端会使用新配置。
 @"grapheme-width-method": GraphemeWidthMethod = .unicode,
 
-/// FreeType load flags to enable. The format of this is a list of flags to
-/// enable separated by commas. If you prefix a flag with `no-` then it is
-/// disabled. If you omit a flag, its default value is used, so you must
-/// explicitly disable flags you don't want. You can also use `true` or `false`
-/// to turn all flags on or off.
+/// 要启用的 FreeType 加载标志。格式为以逗号分隔的标志列表。在标志前加 `no-` 前缀
+/// 表示禁用该标志。省略的标志采用其默认值，因此不需要的标志必须显式禁用。也可以用
+/// `true` 或 `false` 一次性开启或关闭全部标志。
 ///
-/// This configuration only applies to Ghostty builds that use FreeType.
-/// This is usually the case only for Linux builds. macOS uses CoreText
-/// and does not have an equivalent configuration.
+/// 该配置只对使用 FreeType 的 Ghostty 构建生效，通常仅限 Linux 构建。macOS 使用
+/// CoreText，没有与之对应的配置。
 ///
-/// Available flags:
+/// 可用标志：
 ///
-///   * `hinting` - Enable or disable hinting. Enabled by default.
+///   * `hinting` - 启用或禁用微调（hinting）。默认启用。
 ///
-///   * `force-autohint` - Always use the freetype auto-hinter instead of
-///     the font's native hinter. Disabled by default.
+///   * `force-autohint` - 始终使用 FreeType 的自动微调器，而非字体自带的微调器。
+///     默认禁用。
 ///
-///   * `monochrome` - Instructs renderer to use 1-bit monochrome rendering.
-///     This will disable anti-aliasing, and probably not look very good unless
-///     you're using a pixel font. Disabled by default.
+///   * `monochrome` - 指示渲染器使用 1 位单色渲染。这会禁用抗锯齿，除非使用点阵
+///     字体，否则效果通常不佳。默认禁用。
 ///
-///   * `autohint` - Enable the freetype auto-hinter. Enabled by default.
+///   * `autohint` - 启用 FreeType 自动微调器。默认启用。
 ///
-///   * `light` - Use a light hinting style, better preserving glyph shapes.
-///     This is the most common setting in GTK apps and therefore also Ghostty's
-///     default. This has no effect if `monochrome` is enabled. Enabled by
-///     default.
+///   * `light` - 使用轻度微调风格，更好地保留字形形状。这是 GTK 应用中最常见的
+///     设置，因此也是 Ghostty 的默认值。若启用了 `monochrome`，该标志无效。
+///     默认启用。
 ///
-/// Example: `hinting`, `no-hinting`, `force-autohint`, `no-force-autohint`
+/// 示例：`hinting`、`no-hinting`、`force-autohint`、`no-force-autohint`
 @"freetype-load-flags": FreetypeLoadFlags = .{},
 
-/// A theme to use. This can be a built-in theme name, a custom theme
-/// name, or an absolute path to a custom theme file. Ghostty also supports
-/// specifying a different theme to use for light and dark mode. Each
-/// option is documented below.
+/// 要使用的主题。可以是内置主题名、自定义主题名，或自定义主题文件的绝对路径。
+/// Ghostty 还支持为浅色和深色模式分别指定不同主题，各选项在下文说明。
 ///
-/// If the theme is an absolute pathname, Ghostty will attempt to load that
-/// file as a theme. If that file does not exist or is inaccessible, an error
-/// will be logged and no other directories will be searched.
+/// 若主题是绝对路径，Ghostty 会尝试将该文件作为主题加载。若该文件不存在或无法
+/// 访问，会记录一条错误，且不再搜索其他目录。
 ///
-/// If the theme is not an absolute pathname, two different directories will be
-/// searched for a file name that matches the theme. This is case sensitive on
-/// systems with case-sensitive filesystems. It is an error for a theme name to
-/// include path separators unless it is an absolute pathname.
+/// 若主题不是绝对路径，Ghostty 会在两个目录中搜索与主题同名的文件。在区分大小写的
+/// 文件系统上，该搜索区分大小写。除绝对路径外，主题名中包含路径分隔符属于错误。
 ///
-/// The first directory is the `themes` subdirectory of your Ghostty
-/// configuration directory. This is `$XDG_CONFIG_HOME/ghostty/themes` or
-/// `~/.config/ghostty/themes`.
+/// 第一个目录是 Ghostty 配置目录下的 `themes` 子目录，即 `$XDG_CONFIG_HOME/ghostty/themes`
+/// 或 `~/.config/ghostty/themes`。
 ///
-/// The second directory is the `themes` subdirectory of the Ghostty resources
-/// directory. Ghostty ships with a multitude of themes that will be installed
-/// into this directory. On macOS, this list is in the
-/// `Ghostty.app/Contents/Resources/ghostty/themes` directory. On Linux, this
-/// list is in the `share/ghostty/themes` directory (wherever you installed the
-/// Ghostty "share" directory.
+/// 第二个目录是 Ghostty 资源目录下的 `themes` 子目录。Ghostty 自带的大量主题会被
+/// 安装到该目录：在 macOS 上位于 `Ghostty.app/Contents/Resources/ghostty/themes`
+/// 目录，在 Linux 上位于 `share/ghostty/themes` 目录（取决于 Ghostty “share”
+/// 目录的安装位置）。
 ///
-/// To see a list of available themes, run `ghostty +list-themes`.
+/// 要查看可用主题列表，请运行 `ghostty +list-themes`。
 ///
-/// A theme file is simply another Ghostty configuration file. They share
-/// the same syntax and same configuration options. A theme can set any valid
-/// configuration option so please do not use a theme file from an untrusted
-/// source. The built-in themes are audited to only set safe configuration
-/// options.
+/// 主题文件本身就是另一个 Ghostty 配置文件，语法与配置选项完全相同。主题可以设置
+/// 任何有效的配置选项，因此请勿使用来源不可信的主题文件。内置主题均经过审核，只会
+/// 设置安全的配置选项。
 ///
-/// Some options cannot be set within theme files. The reason these are not
-/// supported should be self-evident. A theme file cannot set `theme` or
-/// `config-file`. At the time of writing this, Ghostty will not show any
-/// warnings or errors if you set these options in a theme file but they will
-/// be silently ignored.
+/// 有些选项不能在主题文件中设置，原因不言自明：主题文件不能设置 `theme` 或
+/// `config-file`。在撰写本文时，若在主题文件中设置了这些选项，Ghostty 不会给出
+/// 任何警告或错误，而是静默忽略。
 ///
-/// Any additional colors specified via background, foreground, palette, etc.
-/// will override the colors specified in the theme.
+/// 通过 background、foreground、palette 等额外指定的颜色会覆盖主题中设定的颜色。
 ///
-/// To specify a different theme for light and dark mode, use the following
-/// syntax: `light:theme-name,dark:theme-name`. For example:
-/// `light:Rose Pine Dawn,dark:Rose Pine`. Whitespace around all values are
-/// trimmed and order of light and dark does not matter. Both light and dark
-/// must be specified in this form. In this form, the theme used will be
-/// based on the current desktop environment theme.
+/// 要为浅色和深色模式指定不同主题，请使用如下语法：`light:theme-name,dark:theme-name`。
+/// 例如：`light:Rose Pine Dawn,dark:Rose Pine`。所有取值两侧的空白会被去除，浅色与
+/// 深色的先后顺序无关紧要。采用该形式时，浅色与深色都必须指定。此时实际使用的主题
+/// 取决于当前桌面环境的主题。
 ///
-/// There are some known bugs with light/dark mode theming. These will
-/// be fixed in a future update:
+/// 浅色/深色主题切换目前有一些已知缺陷，将在后续更新中修复：
 ///
-///   - macOS: titlebar tabs style is not updated when switching themes.
+///   - macOS：切换主题时标题栏标签页样式不会更新。
 theme: ?Theme = null,
 
-/// Background color for the window.
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 窗口的背景色。
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 background: Color = .{ .r = 0x28, .g = 0x2C, .b = 0x34 },
 
-/// Foreground color for the window.
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 窗口的前景色。
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 foreground: Color = .{ .r = 0xFF, .g = 0xFF, .b = 0xFF },
 
-/// Background image for the terminal.
+/// 终端的背景图片。
 ///
-/// This should be a path to a PNG or JPEG file, other image formats are
-/// not yet supported.
+/// 取值应为指向 PNG 或 JPEG 文件的路径，其他图片格式尚不支持。
 ///
-/// The background image is currently per-terminal, not per-window. If
-/// you are a heavy split user, the background image will be repeated across
-/// splits. A future improvement to Ghostty will address this.
+/// 背景图片目前按终端生效，而非按窗口生效。若大量使用分屏，背景图片会在各个分屏中
+/// 重复出现。Ghostty 后续会改进这一点。
 ///
-/// WARNING: Background images are currently duplicated in VRAM per-terminal.
-/// For sufficiently large images, this could lead to a large increase in
-/// memory usage (specifically VRAM usage). A future Ghostty improvement
-/// will resolve this by sharing image textures across terminals.
+/// 警告：背景图片目前会按终端在显存中各存一份。对于足够大的图片，这可能导致内存
+/// （尤其是显存）占用大幅增加。Ghostty 后续会通过在终端间共享图片纹理来解决该问题。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-image": ?Path = null,
 
-/// Background image opacity.
+/// 背景图片的不透明度。
 ///
-/// This is relative to the value of `background-opacity`.
+/// 该值相对于 `background-opacity` 的取值。
 ///
-/// A value of `1.0` (the default) will result in the background image being
-/// placed on top of the general background color, and then the combined result
-/// will be adjusted to the opacity specified by `background-opacity`.
+/// 取值为 `1.0`（默认值）时，背景图片会被叠放在整体背景色之上，随后合成结果再按
+/// `background-opacity` 指定的不透明度进行调整。
 ///
-/// A value less than `1.0` will result in the background image being mixed
-/// with the general background color before the combined result is adjusted
-/// to the configured `background-opacity`.
+/// 取值小于 `1.0` 时，背景图片会先与整体背景色混合，随后合成结果再按所配置的
+/// `background-opacity` 进行调整。
 ///
-/// A value greater than `1.0` will result in the background image having a
-/// higher opacity than the general background color. For instance, if the
-/// configured `background-opacity` is `0.5` and `background-image-opacity`
-/// is set to `1.5`, then the final opacity of the background image will be
-/// `0.5 * 1.5 = 0.75`.
+/// 取值大于 `1.0` 时，背景图片的不透明度会高于整体背景色。例如所配置的
+/// `background-opacity` 为 `0.5` 且 `background-image-opacity` 设为 `1.5`，
+/// 则背景图片的最终不透明度为 `0.5 * 1.5 = 0.75`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-image-opacity": f32 = 1.0,
 
-/// Background image position.
+/// 背景图片的位置。
 ///
-/// Valid values are:
+/// 有效值为：
 ///   * `top-left`
 ///   * `top-center`
 ///   * `top-right`
@@ -655,222 +548,178 @@ foreground: Color = .{ .r = 0xFF, .g = 0xFF, .b = 0xFF },
 ///   * `bottom-center`
 ///   * `bottom-right`
 ///
-/// The default value is `center`.
+/// 默认值为 `center`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-image-position": BackgroundImagePosition = .center,
 
-/// Background image fit.
+/// 背景图片的适配方式。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///  * `contain`
 ///
-///    Preserving the aspect ratio, scale the background image to the largest
-///    size that can still be contained within the terminal, so that the whole
-///    image is visible.
+///    保持宽高比，将背景图片缩放到仍能被终端完整容纳的最大尺寸，使整幅图片都可见。
 ///
 ///  * `cover`
 ///
-///    Preserving the aspect ratio, scale the background image to the smallest
-///    size that can completely cover the terminal. This may result in one or
-///    more edges of the image being clipped by the edge of the terminal.
+///    保持宽高比，将背景图片缩放到能完全覆盖终端的最小尺寸。图片的一条或多条边缘
+///    可能因此被终端边界裁掉。
 ///
 ///  * `stretch`
 ///
-///    Stretch the background image to the full size of the terminal, without
-///    preserving the aspect ratio.
+///    将背景图片拉伸到终端的完整尺寸，不保持宽高比。
 ///
 ///  * `none`
 ///
-///    Don't scale the background image.
+///    不缩放背景图片。
 ///
-/// The default value is `contain`.
+/// 默认值为 `contain`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-image-fit": BackgroundImageFit = .contain,
 
-/// Whether to repeat the background image or not.
+/// 是否重复平铺背景图片。
 ///
-/// If this is set to true, the background image will be repeated if there
-/// would otherwise be blank space around it because it doesn't completely
-/// fill the terminal area.
+/// 设为 true 时，若背景图片未能完全填满终端区域、周围会留下空白，则该图片会被重复
+/// 平铺。
 ///
-/// The default value is `false`.
+/// 默认值为 `false`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-image-repeat": bool = false,
 
-/// The foreground and background color for selection. If this is not set, then
-/// the selection color is just the inverted window background and foreground
-/// (note: not to be confused with the cell bg/fg).
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
-/// Since version 1.2.0, this can also be set to `cell-foreground` to match
-/// the cell foreground color, or `cell-background` to match the cell
-/// background color.
+/// 选中文本的前景色与背景色。若未设置，选中区域的颜色即为窗口背景色与前景色的反色
+/// （注意：不要与单元格的前景色/背景色混淆）。
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
+/// 自 1.2.0 版本起，还可设为 `cell-foreground` 以匹配单元格前景色，或设为
+/// `cell-background` 以匹配单元格背景色。
 @"selection-foreground": ?TerminalColor = null,
 @"selection-background": ?TerminalColor = null,
 
-/// Whether to clear selected text when typing. This defaults to `true`.
-/// This is typical behavior for most terminal emulators as well as
-/// text input fields. If you set this to `false`, then the selected text
-/// will not be cleared when typing.
+/// 输入时是否清除选中文本。默认值为 `true`。这是多数终端模拟器以及文本输入框的
+/// 惯常行为。若设为 `false`，输入时不会清除选中文本。
 ///
-/// "Typing" is specifically defined as any non-modifier (shift, control,
-/// alt, etc.) keypress that produces data to be sent to the application
-/// running within the terminal (e.g. the shell). Additionally, selection
-/// is cleared when any preedit or composition state is started (e.g.
-/// when typing languages such as Japanese).
+/// “输入”在此特指任何产生数据并发送给终端内运行程序（例如 shell）的非修饰键
+/// （shift、control、alt 等）按键。此外，当进入任何预编辑或组字状态时（例如输入
+/// 日语等语言），选中区域也会被清除。
 ///
-/// If this is `false`, then the selection can still be manually
-/// cleared by clicking once or by pressing `escape`.
+/// 若设为 `false`，仍可通过单击一次或按 `escape` 手动清除选中区域。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"selection-clear-on-typing": bool = true,
 
-/// Whether to clear selected text after copying. This defaults to `false`.
+/// 复制后是否清除选中文本。默认值为 `false`。
 ///
-/// When set to `true`, the selection will be automatically cleared after
-/// any copy operation that invokes the `copy_to_clipboard` keyboard binding.
-/// Importantly, this will not clear the selection if the copy operation
-/// was invoked via `copy-on-select`.
+/// 设为 `true` 时，任何由 `copy_to_clipboard` 快捷键触发的复制操作完成后都会自动
+/// 清除选中区域。需要注意的是，若复制是由 `copy-on-select` 触发的，则不会清除。
 ///
-/// When set to `false`, the selection remains visible after copying, allowing
-/// to see what was copied and potentially perform additional operations
-/// on the same selection.
+/// 设为 `false` 时，复制后选中区域仍然可见，便于确认复制了什么内容，也便于对同一
+/// 选区继续执行其他操作。
 @"selection-clear-on-copy": bool = false,
 
-/// Characters that mark word boundaries during text selection operations such
-/// as double-clicking. When selecting a word, the selection will stop at any
-/// of these characters.
+/// 在双击等文本选择操作中作为单词边界的字符。选择单词时，选区会在遇到其中任一字符
+/// 处停止。
 ///
-/// This is similar to the `WORDCHARS` environment variable in zsh, except this
-/// specifies the boundary characters rather than the word characters. The
-/// default includes common delimiters and punctuation that typically separate
-/// words in code and prose.
+/// 这与 zsh 的 `WORDCHARS` 环境变量类似，区别在于此处指定的是边界字符而非单词字符。
+/// 默认值包含代码与散文中通常用于分隔单词的常见分隔符和标点。
 ///
-/// Each character in this string becomes a word boundary. Multi-byte UTF-8
-/// characters are supported, but only single codepoints can be specified.
-/// Multi-codepoint sequences (e.g. emoji) are not supported.
+/// 该字符串中的每个字符都会成为一个单词边界。支持多字节 UTF-8 字符，但只能指定单个
+/// 码位，不支持多码位序列（例如 emoji）。
 ///
-/// The null character (U+0000) is always treated as a boundary and does not
-/// need to be included in this configuration.
+/// 空字符（U+0000）始终被视为边界，无需包含在该配置中。
 ///
-/// Default: ``\t '"│`|:;,()[]{}<>$``
+/// 默认值：``\t '"│`|:;,()[]{}<>$``
 ///
-/// To add or remove specific characters, you can set this to a custom value.
-/// For example, to treat semicolons as part of words:
+/// 要增删特定字符，可将该项设为自定义值。例如若希望把分号视为单词的一部分：
 ///
 ///     selection-word-chars = "\t '\"│`|:,()[]{}<>$"
 ///
-/// Available since: 1.3.0
+/// 自 1.3.0 起可用。
 @"selection-word-chars": SelectionWordChars = .{},
 
-/// The minimum contrast ratio between the foreground and background colors.
-/// The contrast ratio is a value between 1 and 21. A value of 1 allows for no
-/// contrast (e.g. black on black). This value is the contrast ratio as defined
-/// by the [WCAG 2.0 specification](https://www.w3.org/TR/WCAG20/).
+/// 前景色与背景色之间的最小对比度。对比度取值介于 1 与 21 之间，取值为 1 表示允许
+/// 完全没有对比（例如黑底黑字）。该值即 [WCAG 2.0 规范](https://www.w3.org/TR/WCAG20/)
+/// 所定义的对比度。
 ///
-/// If you want to avoid invisible text (same color as background), a value of
-/// 1.1 is a good value. If you want to avoid text that is difficult to read, a
-/// value of 3 or higher is a good value. The higher the value, the more likely
-/// that text will become black or white.
+/// 若只想避免出现不可见文本（与背景同色），取 1.1 较为合适；若想避免出现难以辨读的
+/// 文本，取 3 或更高较为合适。取值越高，文本越可能变为纯黑或纯白。
 ///
-/// This value does not apply to Emoji or images.
+/// 该取值不适用于 Emoji 和图片。
 @"minimum-contrast": f64 = 1,
 
-/// Color palette for the 256 color form that many terminal applications use.
-/// The syntax of this configuration is `N=COLOR` where `N` is 0 to 255 (for
-/// the 256 colors in the terminal color table) and `COLOR` is a typical RGB
-/// color code such as `#AABBCC` or `AABBCC`, or a named X11 color. For example,
-/// `palette = 5=#BB78D9` will set the 'purple' color.
+/// 许多终端程序所使用的 256 色调色板。该配置的语法为 `N=COLOR`，其中 `N` 取 0 到
+/// 255（对应终端颜色表中的 256 种颜色），`COLOR` 为常见的 RGB 颜色码（例如
+/// `#AABBCC` 或 `AABBCC`）或 X11 具名颜色。例如 `palette = 5=#BB78D9` 会设置
+/// “紫色”。
 ///
-/// The palette index can be in decimal, binary, octal, or hexadecimal.
-/// Decimal is assumed unless a prefix is used: `0b` for binary, `0o` for octal,
-/// and `0x` for hexadecimal.
+/// 调色板索引可用十进制、二进制、八进制或十六进制表示。默认按十进制解析，除非使用
+/// 前缀：`0b` 表示二进制，`0o` 表示八进制，`0x` 表示十六进制。
 ///
-/// For definitions on the color indices and what they canonically map to,
-/// [see this cheat sheet](https://www.ditig.com/256-colors-cheat-sheet).
+/// 关于各颜色索引的定义及其惯常对应关系，
+/// [参见这份速查表](https://www.ditig.com/256-colors-cheat-sheet)。
 ///
-/// For most themes, you only need to set the first 16 colors (0–15) since the
-/// rest of the palette (16–255) will be automatically generated by
-/// default (see `palette-generate` for more details).
+/// 对多数主题而言，只需设置前 16 种颜色（0–15），调色板的其余部分（16–255）默认会
+/// 自动生成（详见 `palette-generate`）。
 palette: Palette = .{},
 
-/// Whether to automatically generate the extended 256 color palette
-/// (indices 16–255) from the base 16 ANSI colors.
+/// 是否根据基础的 16 种 ANSI 颜色自动生成扩展的 256 色调色板（索引 16–255）。
 ///
-/// This lets theme authors specify only the base 16 colors and have the
-/// rest of the palette be automatically generated in a consistent and
-/// aesthetic way.
+/// 这样主题作者只需指定基础的 16 种颜色，其余部分便会以一致且美观的方式自动生成。
 ///
-/// When enabled, the 6×6×6 color cube and 24-step grayscale ramp are
-/// derived from interpolations of the base palette, giving a more cohesive
-/// look. Colors that have been explicitly set via `palette` are never
-/// overwritten.
+/// 启用后，6×6×6 色立方与 24 级灰度渐变会由基础调色板插值得到，整体观感更协调。
+/// 已通过 `palette` 显式设置的颜色永远不会被覆盖。
 ///
-/// The default value is false (disabled), because many legacy programs
-/// using the 256-color palette hardcode assumptions about what these
-/// colors are (mostly assuming the xterm 256 color palette). However, this
-/// is still a very useful tool for theme authors and users who want
-/// to customize their palette without having to specify all 256 colors.
+/// 默认值为 false（禁用），因为许多使用 256 色调色板的旧程序会硬编码地假定这些颜色
+/// 的具体取值（多数假定为 xterm 的 256 色调色板）。不过对于希望自定义调色板又不想
+/// 逐一指定全部 256 种颜色的主题作者和用户来说，该功能仍然非常有用。
 ///
-/// For more information on how the generation works, see here:
+/// 关于生成方式的更多信息，参见：
 /// https://gist.github.com/jake-stewart/0a8ea46159a7da2c808e5be2177e1783
 ///
-/// Available since: 1.3.0
+/// 自 1.3.0 起可用。
 @"palette-generate": bool = false,
 
-/// Invert the palette colors generated when `palette-generate` is enabled,
-/// so that the colors go in reverse order. This allows palette-based
-/// applications to work well in both light and dark mode since the
-/// palettes are always relatively good colors.
+/// 在启用 `palette-generate` 时反转所生成的调色板颜色，使颜色按相反顺序排列。这样
+/// 基于调色板的程序在浅色和深色模式下都能有良好表现，因为调色板始终是相对合适的
+/// 颜色。
 ///
-/// This defaults to off because some legacy terminal applications
-/// hardcode the assumption that palette indices 16–231 are ordered from
-/// darkest to lightest, so enabling this would make them unreadable.
-/// This is not a generally good assumption and we encourage modern
-/// terminal applications to use the indices in a more semantic way.
+/// 默认关闭，因为部分旧式终端程序硬编码地假定调色板索引 16–231 是由暗到亮排列的，
+/// 启用该项会使它们变得难以辨读。这并非一个普遍成立的假设，我们鼓励现代终端程序以
+/// 更具语义的方式使用这些索引。
 ///
-/// This has no effect if `palette-generate` is disabled.
+/// 若 `palette-generate` 已禁用，则该配置无效。
 ///
-/// For more information see `palette-generate`.
+/// 更多信息参见 `palette-generate`。
 ///
-/// Available since: 1.3.0
+/// 自 1.3.0 起可用。
 @"palette-harmonious": bool = false,
 
-/// The color of the cursor. If this is not set, a default will be chosen.
+/// 光标的颜色。若未设置，会选用默认值。
 ///
-/// Direct colors can be specified as either hex (`#RRGGBB` or `RRGGBB`)
-/// or a named X11 color.
+/// 直接指定颜色时可用十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 ///
-/// Additionally, special values can be used to set the color to match
-/// other colors at runtime:
+/// 此外还可使用一些特殊值，使颜色在运行时与其他颜色保持一致：
 ///
-///   * `cell-foreground` - Match the cell foreground color.
-///     (Available since: 1.2.0)
+///   * `cell-foreground` - 与单元格前景色一致。
+///     （自 1.2.0 起可用）
 ///
-///   * `cell-background` - Match the cell background color.
-///     (Available since: 1.2.0)
+///   * `cell-background` - 与单元格背景色一致。
+///     （自 1.2.0 起可用）
 @"cursor-color": ?TerminalColor = null,
 
-/// The opacity level (opposite of transparency) of the cursor. A value of 1
-/// is fully opaque and a value of 0 is fully transparent. A value less than 0
-/// or greater than 1 will be clamped to the nearest valid value. Note that a
-/// sufficiently small value such as 0.3 may be effectively invisible and may
-/// make it difficult to find the cursor.
+/// 光标的不透明度（透明度的反面）。取值为 1 表示完全不透明，取值为 0 表示完全透明。
+/// 小于 0 或大于 1 的取值会被钳制到最接近的有效值。注意，0.3 这类足够小的取值可能
+/// 使光标实际不可见，导致难以找到光标。
 @"cursor-opacity": f64 = 1.0,
 
-/// The style of the cursor. This sets the default style. A running program can
-/// still request an explicit cursor style using escape sequences (such as `CSI
-/// q`). Shell configurations will often request specific cursor styles.
+/// 光标的样式。该配置设定的是默认样式，运行中的程序仍可通过转义序列（例如 `CSI q`）
+/// 显式请求某种光标样式，shell 配置也常会请求特定的光标样式。
 ///
-/// Note that shell integration will automatically set the cursor to a bar at
-/// a prompt, regardless of this configuration. You can disable that behavior
-/// by specifying `shell-integration-features = no-cursor` or disabling shell
-/// integration entirely.
+/// 注意，无论该配置为何，shell 集成都会在提示符处自动把光标设为竖线。要禁用该行为，
+/// 可指定 `shell-integration-features = no-cursor`，或完全禁用 shell 集成。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///   * `block`
 ///   * `bar`
@@ -878,89 +727,70 @@ palette: Palette = .{},
 ///   * `block_hollow`
 @"cursor-style": terminal.CursorStyle = .block,
 
-/// Sets the default blinking state of the cursor. This is just the default
-/// state; running programs may override the cursor style using `DECSCUSR` (`CSI
-/// q`).
+/// 设置光标默认的闪烁状态。这只是默认状态，运行中的程序可通过 `DECSCUSR`（`CSI q`）
+/// 覆盖光标样式。
 ///
-/// If this is not set, the cursor blinks by default. Note that this is not the
-/// same as a "true" value, as noted below.
+/// 若未设置该项，光标默认闪烁。注意，如下文所述，这与取值为 “true” 并不相同。
 ///
-/// If this is not set at all (`null`), then Ghostty will respect DEC Mode 12
-/// (AT&T cursor blink) as an alternate approach to turning blinking on/off. If
-/// this is set to any value other than null, DEC mode 12 will be ignored but
-/// `DECSCUSR` will still be respected.
+/// 若该项完全未设置（`null`），Ghostty 会遵循 DEC 模式 12（AT&T 光标闪烁）作为
+/// 开关闪烁的另一种方式。若该项被设为 null 以外的任何取值，DEC 模式 12 会被忽略，
+/// 但 `DECSCUSR` 仍然有效。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * ` ` (blank)
+///   * ` `（留空）
 ///   * `true`
 ///   * `false`
 @"cursor-style-blink": ?bool = null,
 
-/// The color of the text under the cursor. If this is not set, a default will
-/// be chosen.
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
-/// Since version 1.2.0, this can also be set to `cell-foreground` to match
-/// the cell foreground color, or `cell-background` to match the cell
-/// background color.
+/// 光标下方文本的颜色。若未设置，会选用默认值。
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
+/// 自 1.2.0 版本起，还可设为 `cell-foreground` 以匹配单元格前景色，或设为
+/// `cell-background` 以匹配单元格背景色。
 @"cursor-text": ?TerminalColor = null,
 
-/// Enables the ability to move the cursor at prompts by clicking on a
-/// location in the prompt text.
+/// 允许通过点按提示符文本中的某个位置来移动光标。
 ///
-/// This feature requires prompt marking via `OSC 133`. Some shells like Fish
-/// (v4.1+) and Nu (0.111+) natively support this while others may require
-/// additional configuration or Ghostty's shell integration features to be
-/// enabled.
+/// 该功能依赖 `OSC 133` 提示符标记。Fish（v4.1+）和 Nu（0.111+）等 shell 原生支持
+/// 该标记，其他 shell 可能需要额外配置或启用 Ghostty 的 shell 集成功能。
 ///
-/// Depending on the shell, this works either by translating your click
-/// position into a series of synthetic arrow key movements or by sending
-/// a click event directly to the shell. In either case, some unexpected
-/// behavior around edge cases is possible.
+/// 依 shell 而定，该功能或是把点按位置转换为一串合成的方向键移动，或是直接向 shell
+/// 发送点按事件。两种方式在边界情形下都可能出现意料之外的行为。
 @"cursor-click-to-move": bool = true,
 
-/// Hide the mouse immediately when typing. The mouse becomes visible again
-/// when the mouse is used (button, movement, etc.). Platform-specific behavior
-/// may dictate other scenarios where the mouse is shown. For example on macOS,
-/// the mouse is shown again when a new window, tab, or split is created.
+/// 输入时立即隐藏鼠标指针。当鼠标被使用（按键、移动等）时，指针会重新显示。特定平台
+/// 的行为可能规定了其他重新显示指针的场景，例如在 macOS 上，新建窗口、标签页或分屏
+/// 时指针会重新显示。
 @"mouse-hide-while-typing": bool = false,
 
-/// When to scroll the surface to the bottom. The format of this is a list of
-/// options to enable separated by commas. If you prefix an option with `no-`
-/// then it is disabled. If you omit an option, its default value is used.
+/// 何时将界面滚动到底部。格式为以逗号分隔的待启用选项列表。在选项前加 `no-` 前缀
+/// 表示禁用该选项，省略的选项采用其默认值。
 ///
-/// Available options:
+/// 可用选项：
 ///
-/// - `keystroke` If set, scroll the surface to the bottom when the user
-///   presses a key that results in data being sent to the PTY (basically
-///   anything but modifiers or keybinds that are processed by Ghostty).
+/// - `keystroke` 启用后，当用户按下会向 PTY 发送数据的按键时（基本上是除修饰键和
+///   由 Ghostty 处理的快捷键之外的所有按键），将界面滚动到底部。
 ///
-/// - `output` If set, scroll the surface to the bottom if there is new data
-///   to display (e.g., when new lines are printed to the terminal).
+/// - `output` 启用后，当有新数据需要显示时（例如终端打印了新行），将界面滚动到底部。
 ///
-/// The default is `keystroke, no-output`.
+/// 默认值为 `keystroke, no-output`。
 @"scroll-to-bottom": ScrollToBottom = .default,
 
-/// Determines whether running programs can detect the shift key pressed with a
-/// mouse click. Typically, the shift key is used to extend mouse selection.
+/// 决定运行中的程序能否检测到鼠标点击时按下的 shift 键。通常 shift 键用于扩展鼠标
+/// 选区。
 ///
-/// The default value of `false` means that the shift key is not sent with
-/// the mouse protocol and will extend the selection. This value can be
-/// conditionally overridden by the running program with the `XTSHIFTESCAPE`
-/// sequence.
+/// 默认值 `false` 表示 shift 键不随鼠标协议发送，而是用于扩展选区。运行中的程序可
+/// 通过 `XTSHIFTESCAPE` 序列有条件地覆盖该取值。
 ///
-/// The value `true` means that the shift key is sent with the mouse protocol
-/// but the running program can override this behavior with `XTSHIFTESCAPE`.
+/// 取值 `true` 表示 shift 键随鼠标协议发送，但运行中的程序可通过 `XTSHIFTESCAPE`
+/// 覆盖该行为。
 ///
-/// The value `never` is the same as `false` but the running program cannot
-/// override this behavior with `XTSHIFTESCAPE`. The value `always` is the
-/// same as `true` but the running program cannot override this behavior with
-/// `XTSHIFTESCAPE`.
+/// 取值 `never` 与 `false` 相同，但运行中的程序无法通过 `XTSHIFTESCAPE` 覆盖该行为。
+/// 取值 `always` 与 `true` 相同，但运行中的程序同样无法通过 `XTSHIFTESCAPE` 覆盖。
 ///
-/// If you always want shift to extend mouse selection even if the program
-/// requests otherwise, set this to `never`.
+/// 若希望即使程序另有请求也始终让 shift 扩展鼠标选区，请设为 `never`。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///   * `true`
 ///   * `false`
@@ -968,897 +798,715 @@ palette: Palette = .{},
 ///   * `never`
 @"mouse-shift-capture": MouseShiftCapture = .false,
 
-/// Enable or disable mouse reporting. When set to `false`, mouse events will
-/// not be reported to terminal applications even if they request it. This
-/// allows you to always use the mouse for selection and other terminal UI
-/// interactions without applications capturing mouse input.
+/// 启用或禁用鼠标上报。设为 `false` 时，即使终端程序请求鼠标上报，鼠标事件也不会
+/// 上报给它们。这样便可始终用鼠标进行选择和其他终端界面交互，而不会被程序捕获鼠标
+/// 输入。
 ///
-/// When set to `true` (the default), terminal applications can request mouse
-/// reporting and will receive mouse events according to their requested mode.
+/// 设为 `true`（默认值）时，终端程序可以请求鼠标上报，并按其请求的模式接收鼠标事件。
 ///
-/// This can be toggled at runtime using the `toggle_mouse_reporting` keybind
-/// action.
+/// 该项可通过 `toggle_mouse_reporting` 快捷键动作在运行时切换。
 @"mouse-reporting": bool = true,
 
-/// Multiplier for scrolling distance with the mouse wheel.
+/// 鼠标滚轮滚动距离的倍数。
 ///
-/// A prefix of `precision:` or `discrete:` can be used to set the multiplier
-/// only for scrolling with the specific type of devices. These can be
-/// comma-separated to set both types of multipliers at the same time, e.g.
-/// `precision:0.1,discrete:3`. If no prefix is used, the multiplier applies
-/// to all scrolling devices. Specifying a prefix was introduced in Ghostty
-/// 1.2.1.
+/// 可使用 `precision:` 或 `discrete:` 前缀，只为特定类型的设备设置倍数。两者可用
+/// 逗号分隔以同时设置，例如 `precision:0.1,discrete:3`。若不使用前缀，该倍数适用于
+/// 所有滚动设备。前缀写法自 Ghostty 1.2.1 起引入。
 ///
-/// The value will be clamped to [0.01, 10,000]. Both of these are extreme
-/// and you're likely to have a bad experience if you set either extreme.
+/// 取值会被钳制到 [0.01, 10,000]。这两端都属于极端取值，设为任一极端都很可能带来
+/// 糟糕的体验。
 ///
-/// The default value is "3" for discrete devices and "1" for precision devices.
+/// 离散设备的默认值为 "3"，精密设备的默认值为 "1"。
 @"mouse-scroll-multiplier": MouseScrollMultiplier = .default,
 
-/// The opacity level (opposite of transparency) of the background. A value of
-/// 1 is fully opaque and a value of 0 is fully transparent. A value less than 0
-/// or greater than 1 will be clamped to the nearest valid value.
+/// 背景的不透明度（透明度的反面）。取值为 1 表示完全不透明，取值为 0 表示完全透明。
+/// 小于 0 或大于 1 的取值会被钳制到最接近的有效值。
 ///
-/// On macOS, background opacity is disabled when the terminal enters native
-/// fullscreen. This is because the background becomes gray and it can cause
-/// widgets to show through which isn't generally desirable.
+/// 在 macOS 上，终端进入原生全屏时背景不透明度会被禁用。这是因为此时背景会变为灰色，
+/// 可能导致其他控件透出，通常并不理想。
 ///
-/// On macOS, changing this configuration requires restarting Ghostty completely.
+/// 在 macOS 上，更改该配置需要完全重启 Ghostty。
 @"background-opacity": f64 = 1.0,
 
-/// Applies background opacity to cells with an explicit background color
-/// set.
+/// 对显式设置了背景色的单元格也应用背景不透明度。
 ///
-/// Normally, `background-opacity` is only applied to the window background.
-/// If a cell has an explicit background color set, such as red, then that
-/// background color will be fully opaque. An effect of this is that some
-/// terminal applications that repaint the background color of the terminal
-/// such as a Neovim and Tmux may not respect the `background-opacity`
-/// (by design).
+/// 通常 `background-opacity` 只作用于窗口背景。若某个单元格显式设置了背景色（例如
+/// 红色），该背景色会完全不透明。由此带来的一个后果是：Neovim、Tmux 等会重绘终端
+/// 背景色的程序可能不遵循 `background-opacity`（这是设计使然）。
 ///
-/// Setting this to `true` will apply the `background-opacity` to all cells
-/// regardless of whether they have an explicit background color set or not.
+/// 设为 `true` 后，无论单元格是否显式设置了背景色，`background-opacity` 都会应用于
+/// 所有单元格。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"background-opacity-cells": bool = false,
 
-/// Whether to blur the background when `background-opacity` is less than 1.
+/// 当 `background-opacity` 小于 1 时是否对背景进行模糊。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * a nonnegative integer specifying the *blur intensity*
-///   * `false`, equivalent to a blur intensity of 0
-///   * `true`, equivalent to the default blur intensity of 20, which is
-///     reasonable for a good looking blur. Higher blur intensities may
-///     cause strange rendering and performance issues.
+///   * 表示 *模糊强度* 的非负整数
+///   * `false`，等价于模糊强度 0
+///   * `true`，等价于默认模糊强度 20，这一强度可获得较好的模糊效果。更高的模糊强度
+///     可能引起异常渲染和性能问题。
 ///
-/// On macOS 26.0 and later, there are additional special values that
-/// can be set to use the native macOS glass effects:
+/// 在 macOS 26.0 及更高版本上，还可设置一些特殊值以使用 macOS 原生玻璃效果：
 ///
-///   * `macos-glass-regular` - Standard glass effect with some opacity
-///   * `macos-glass-clear` - Highly transparent glass effect
+///   * `macos-glass-regular` - 带一定不透明度的标准玻璃效果
+///   * `macos-glass-clear` - 高度透明的玻璃效果
 ///
-/// If the macOS values are set, then this implies `background-blur = true`
-/// on non-macOS platforms.
+/// 若设置了上述 macOS 取值，则在非 macOS 平台上等同于 `background-blur = true`。
 ///
-/// On Linux, the exact blur intensity is ignored and any positive integer
-/// or `true` value will enable background blur. On Wayland, Ghostty uses
-/// the [`ext-background-effect-v1`](https://wayland.app/protocols/ext-background-effect-v1)
-/// protocol to enable the blur effect, but this is not always supported
-/// on all compositors. Check the documentation of your compositor or
-/// desktop environment for blur support and how to configure it.
+/// 在 Linux 上具体的模糊强度会被忽略，任何正整数或 `true` 都会启用背景模糊。在
+/// Wayland 上，Ghostty 使用
+/// [`ext-background-effect-v1`](https://wayland.app/protocols/ext-background-effect-v1)
+/// 协议来启用模糊效果，但并非所有合成器都支持该协议。请查阅所用合成器或桌面环境的
+/// 文档，了解其模糊支持情况及配置方式。
 ///
-/// On X11, blur can only be enabled when using the KWin compositor
-/// as a part of KDE Plasma.
+/// 在 X11 上，只有在使用 KDE Plasma 的 KWin 合成器时才能启用模糊。
 @"background-blur": BackgroundBlur = .false,
 
-/// The opacity level (opposite of transparency) of an unfocused split.
-/// Unfocused splits by default are slightly faded out to make it easier to see
-/// which split is focused. To disable this feature, set this value to 1.
+/// 未聚焦分屏的不透明度（透明度的反面）。未聚焦的分屏默认会略微变淡，以便看清哪个
+/// 分屏处于聚焦状态。要禁用该特性，请将该值设为 1。
 ///
-/// A value of 1 is fully opaque and a value of 0 is fully transparent. Because
-/// "0" is not useful (it makes the window look very weird), the minimum value
-/// is 0.15. This value still looks weird but you can at least see what's going
-/// on. A value outside of the range 0.15 to 1 will be clamped to the nearest
-/// valid value.
+/// 取值为 1 表示完全不透明，取值为 0 表示完全透明。由于 “0” 并无实用价值（会让窗口
+/// 看起来非常怪异），最小值为 0.15。该取值看起来仍然怪异，但至少还能看清内容。超出
+/// 0.15 到 1 范围的取值会被钳制到最接近的有效值。
 @"unfocused-split-opacity": f64 = 0.7,
 
-/// The color to dim the unfocused split. Unfocused splits are dimmed by
-/// rendering a semi-transparent rectangle over the split. This sets the color of
-/// that rectangle and can be used to carefully control the dimming effect.
+/// 用于使未聚焦分屏变暗的颜色。变暗是通过在分屏之上渲染一个半透明矩形实现的。该配置
+/// 设定该矩形的颜色，可用于精细控制变暗效果。
 ///
-/// This will default to the background color.
+/// 默认取背景色。
 ///
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 @"unfocused-split-fill": ?Color = null,
 
-/// The color of the split divider. If this is not set, a default will be chosen.
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 分屏分隔线的颜色。若未设置，会选用默认值。
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"split-divider-color": ?Color = null,
 
-/// Control when Ghostty preserves a zoomed split. Under normal circumstances,
-/// any operation that changes focus or layout of the split tree in a window
-/// will unzoom any zoomed split. This configuration allows you to control
-/// this behavior.
+/// 控制 Ghostty 何时保留已放大的分屏。通常情况下，任何改变窗口内分屏树焦点或布局的
+/// 操作都会取消分屏放大。该配置用于调整这一行为。
 ///
-/// This can be set to `navigation` to preserve the zoomed split state
-/// when navigating to another split (e.g. via `goto_split`). This will
-/// change the zoomed split to the newly focused split instead of unzooming.
+/// 设为 `navigation` 可在切换到其他分屏时（例如通过 `goto_split`）保留分屏放大状态，
+/// 此时放大的分屏会变为新聚焦的分屏，而不是取消放大。
 ///
-/// Any options can also be prefixed with `no-` to disable that option.
+/// 任何选项都可加 `no-` 前缀以禁用该选项。
 ///
-/// Example: `split-preserve-zoom = navigation`
+/// 示例：`split-preserve-zoom = navigation`
 ///
-/// Available since: 1.3.0
+/// 自 1.3.0 起可用。
 @"split-preserve-zoom": SplitPreserveZoom = .{},
 
-/// The foreground and background color for search matches. This only applies
-/// to non-focused search matches, also known as candidate matches.
+/// 搜索匹配项的前景色与背景色。该配置仅适用于未聚焦的匹配项，也称候选匹配项。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///   - Hex (`#RRGGBB` or `RRGGBB`)
-///   - Named X11 color
-///   - "cell-foreground" to match the cell foreground color
-///   - "cell-background" to match the cell background color
+///   - 十六进制（`#RRGGBB` 或 `RRGGBB`）
+///   - X11 具名颜色
+///   - "cell-foreground" 表示与单元格前景色一致
+///   - "cell-background" 表示与单元格背景色一致
 ///
-/// The default value is black text on a golden yellow background.
+/// 默认值为金黄色背景上的黑色文本。
 @"search-foreground": TerminalColor = .{ .color = .{ .r = 0, .g = 0, .b = 0 } },
 @"search-background": TerminalColor = .{ .color = .{ .r = 0xFF, .g = 0xE0, .b = 0x82 } },
 
-/// The foreground and background color for the currently selected search match.
-/// This is the focused match that will be jumped to when using next/previous
-/// search navigation.
+/// 当前选中的搜索匹配项的前景色与背景色。该匹配项即使用上一个/下一个搜索导航时会
+/// 跳转到的聚焦匹配项。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///   - Hex (`#RRGGBB` or `RRGGBB`)
-///   - Named X11 color
-///   - "cell-foreground" to match the cell foreground color
-///   - "cell-background" to match the cell background color
+///   - 十六进制（`#RRGGBB` 或 `RRGGBB`）
+///   - X11 具名颜色
+///   - "cell-foreground" 表示与单元格前景色一致
+///   - "cell-background" 表示与单元格背景色一致
 ///
-/// The default value is black text on a soft peach background.
+/// 默认值为浅桃色背景上的黑色文本。
 @"search-selected-foreground": TerminalColor = .{ .color = .{ .r = 0, .g = 0, .b = 0 } },
 @"search-selected-background": TerminalColor = .{ .color = .{ .r = 0xF2, .g = 0xA5, .b = 0x7E } },
 
-/// The command to run, usually a shell. If this is not an absolute path, it'll
-/// be looked up in the `PATH`. If this is not set, a default will be looked up
-/// from your system. The rules for the default lookup are:
+/// 要运行的命令，通常是一个 shell。若该值不是绝对路径，会在 `PATH` 中查找。若未
+/// 设置，会从系统中查找一个默认值。默认值的查找规则为：
 ///
-///   * `SHELL` environment variable
+///   * `SHELL` 环境变量
 ///
-///   * `passwd` entry (user information)
+///   * `passwd` 条目（用户信息）
 ///
-/// This can contain additional arguments to run the command with. If additional
-/// arguments are provided, the command will be executed using `/bin/sh -c`
-/// to offload shell argument expansion.
+/// 该值可以包含运行命令时附带的额外参数。若提供了额外参数，命令会通过 `/bin/sh -c`
+/// 执行，以便由 shell 完成参数展开。
 ///
-/// To avoid shell expansion altogether, prefix the command with `direct:`, e.g.
-/// `direct:nvim foo`. This will avoid the roundtrip to `/bin/sh` but will also
-/// not support any shell parsing such as arguments with spaces, filepaths with
-/// `~`, globs, etc. (Available since: 1.2.0)
+/// 若要完全避免 shell 展开，可为命令加上 `direct:` 前缀，例如 `direct:nvim foo`。
+/// 这样可以省去绕行 `/bin/sh`，但也不再支持任何 shell 解析，例如含空格的参数、带
+/// `~` 的文件路径、通配符等。（自 1.2.0 起可用）
 ///
-/// You can also explicitly prefix the command with `shell:` to always wrap the
-/// command in a shell. This can be used to ensure our heuristics to choose the
-/// right mode are not used in case they are wrong. (Available since: 1.2.0)
+/// 也可以显式为命令加上 `shell:` 前缀，强制始终用 shell 包裹该命令。当 Ghostty
+/// 自动选择模式的启发式判断出错时，可用它来确保行为符合预期。（自 1.2.0 起可用）
 ///
-/// This command will be used for all new terminal surfaces, i.e. new windows,
-/// tabs, etc. If you want to run a command only for the first terminal surface
-/// created when Ghostty starts, use the `initial-command` configuration.
+/// 该命令会用于所有新建的终端界面，即新窗口、新标签页等。若只想在 Ghostty 启动时
+/// 创建的第一个终端界面中运行某个命令，请使用 `initial-command` 配置。
 ///
-/// Ghostty supports the common `-e` flag for executing a command with
-/// arguments. For example, `ghostty -e fish --with --custom --args`.
-/// This flag sets the `initial-command` configuration, see that for more
-/// information.
+/// Ghostty 支持常见的 `-e` 标志，用于执行带参数的命令，例如
+/// `ghostty -e fish --with --custom --args`。该标志会设置 `initial-command`
+/// 配置，详见该配置的说明。
 command: ?Command = null,
 
-/// This is the same as "command", but only applies to the first terminal
-/// surface created when Ghostty starts. Subsequent terminal surfaces will use
-/// the `command` configuration.
+/// 与 “command” 相同，但只作用于 Ghostty 启动时创建的第一个终端界面。后续创建的
+/// 终端界面会使用 `command` 配置。
 ///
-/// After the first terminal surface is created (or closed), there is no
-/// way to run this initial command again automatically. As such, setting
-/// this at runtime works but will only affect the next terminal surface
-/// if it is the first one ever created.
+/// 第一个终端界面创建（或关闭）之后，没有办法再自动运行该初始命令。因此在运行时
+/// 设置该项虽然有效，但只有在下一个终端界面恰好是有史以来第一个被创建时才会生效。
 ///
-/// If you're using the `ghostty` CLI there is also a shortcut to set this
-/// with arguments directly: you can use the `-e` flag. For example: `ghostty -e
-/// fish --with --custom --args`. The `-e` flag automatically forces some
-/// other behaviors as well:
+/// 若使用 `ghostty` 命令行工具，还有一个直接带参数设置该项的快捷方式：使用 `-e`
+/// 标志，例如 `ghostty -e fish --with --custom --args`。`-e` 标志还会自动强制
+/// 另外几项行为：
 ///
-///   * Disables shell expansion since the input is expected to already
-///     be shell-expanded by the upstream (e.g. the shell used to type in
-///     the `ghostty -e` command).
+///   * 禁用 shell 展开，因为输入内容预期已由上游完成 shell 展开（例如由用于输入
+///     `ghostty -e` 命令的那个 shell 完成）。
 ///
-///   * `gtk-single-instance=false` - This ensures that a new instance is
-///     launched and the CLI args are respected.
+///   * `gtk-single-instance=false` - 确保启动一个新实例并使命令行参数生效。
 ///
-///   * `quit-after-last-window-closed=true` - This ensures that the Ghostty
-///     process will exit when the command exits. Additionally, the
-///     `quit-after-last-window-closed-delay` is unset.
+///   * `quit-after-last-window-closed=true` - 确保命令退出时 Ghostty 进程随之退出。
+///     此外 `quit-after-last-window-closed-delay` 会被取消设置。
 ///
-///   * `shell-integration=detect` (if not `none`) - This prevents forcibly
-///     injecting any configured shell integration into the command's
-///     environment. With `-e` its highly unlikely that you're executing a
-///     shell and forced shell integration is likely to cause problems
-///     (e.g. by wrapping your command in a shell, setting env vars, etc.).
-///     This is a safety measure to prevent unexpected behavior. If you want
-///     shell integration with a `-e`-executed command, you must either
-///     name your binary appropriately or source the shell integration script
-///     manually.
+///   * `shell-integration=detect`（若原值不是 `none`）- 避免把配置的 shell 集成
+///     强行注入命令的环境。使用 `-e` 时执行的很可能并非 shell，强制 shell 集成
+///     很可能引发问题（例如把命令包进 shell、设置环境变量等）。这是一项防止意外
+///     行为的安全措施。若希望对 `-e` 执行的命令启用 shell 集成，必须适当命名可执行
+///     文件，或手动 source shell 集成脚本。
 @"initial-command": ?Command = null,
 
-/// Controls when command finished notifications are sent. There are
-/// three options:
+/// 控制何时发送命令完成通知。共有三个选项：
 ///
-/// * `never` - Never send notifications (the default).
-/// * `unfocused` - Only send notifications if the surface that the command is
-///   running in is not focused.
-/// * `always` - Always send notifications.
+/// * `never` - 从不发送通知（默认值）。
+/// * `unfocused` - 仅当命令所在界面未聚焦时发送通知。
+/// * `always` - 始终发送通知。
 ///
-/// Command finished notifications requires that either shell integration is
-/// enabled, or that your shell sends OSC 133 escape sequences to mark the start
-/// and end of commands.
+/// 命令完成通知要求启用 shell 集成，或由 shell 发送 OSC 133 转义序列来标记命令的
+/// 开始与结束。
 ///
-/// On GTK, there is a context menu item that will enable command finished
-/// notifications for a single command, overriding the `never` and `unfocused`
-/// options.
+/// 在 GTK 上，快捷菜单中有一项可为单条命令启用命令完成通知，其优先级高于 `never`
+/// 和 `unfocused` 选项。
 ///
-/// Available since 1.3.0.
+/// 自 1.3.0 起可用。
 @"notify-on-command-finish": NotifyOnCommandFinish = .never,
 
-/// If command finished notifications are enabled, this controls how the user is
-/// notified.
+/// 若已启用命令完成通知，该配置控制以何种方式通知用户。
 ///
-/// Available options:
+/// 可用选项：
 ///
-/// * `bell` - enabled by default
-/// * `notify` - disabled by default
+/// * `bell` - 默认启用
+/// * `notify` - 默认禁用
 ///
-/// Options can be combined by listing them as a comma separated list. Options
-/// can be negated by prefixing them with `no-`. For example `no-bell,notify`.
+/// 多个选项可用逗号分隔的列表组合。在选项前加 `no-` 前缀表示取反，例如
+/// `no-bell,notify`。
 ///
-/// Available since 1.3.0.
+/// 自 1.3.0 起可用。
 @"notify-on-command-finish-action": NotifyOnCommandFinishAction = .{
     .bell = true,
     .notify = false,
 },
 
-/// If command finished notifications are enabled, this controls how long a
-/// command must have been running before a notification will be sent. The
-/// default is five seconds.
+/// 若已启用命令完成通知，该配置控制命令需运行多久才会发送通知。默认值为五秒。
 ///
-/// The duration is specified as a series of numbers followed by time units.
-/// Whitespace is allowed between numbers and units. Each number and unit will
-/// be added together to form the total duration.
+/// 时长写作一串数字加时间单位的组合，数字与单位之间允许有空白。各个数字与单位会
+/// 相加得到总时长。
 ///
-/// The allowed time units are as follows:
+/// 允许的时间单位如下：
 ///
-///   * `y` - 365 SI days, or 8760 hours, or 31536000 seconds. No adjustments
-///     are made for leap years or leap seconds.
-///   * `d` - one SI day, or 86400 seconds.
-///   * `h` - one hour, or 3600 seconds.
-///   * `m` - one minute, or 60 seconds.
-///   * `s` - one second.
-///   * `ms` - one millisecond, or 0.001 second.
-///   * `us` or `µs` - one microsecond, or 0.000001 second.
-///   * `ns` - one nanosecond, or 0.000000001 second.
+///   * `y` - 365 个 SI 日，即 8760 小时，即 31536000 秒。不对闰年或闰秒作任何调整。
+///   * `d` - 一个 SI 日，即 86400 秒。
+///   * `h` - 一小时，即 3600 秒。
+///   * `m` - 一分钟，即 60 秒。
+///   * `s` - 一秒。
+///   * `ms` - 一毫秒，即 0.001 秒。
+///   * `us` 或 `µs` - 一微秒，即 0.000001 秒。
+///   * `ns` - 一纳秒，即 0.000000001 秒。
 ///
-/// Examples:
+/// 示例：
 ///   * `1h30m`
 ///   * `45s`
 ///
-/// Units can be repeated and will be added together. This means that
-/// `1h1h` is equivalent to `2h`. This is confusing and should be avoided.
-/// A future update may disallow this.
+/// 单位可以重复出现并相加，这意味着 `1h1h` 等价于 `2h`。该写法容易造成困惑，应予
+/// 避免，后续更新可能不再允许。
 ///
-/// The maximum value is `584y 49w 23h 34m 33s 709ms 551µs 615ns`. Any
-/// value larger than this will be clamped to the maximum value.
+/// 最大值为 `584y 49w 23h 34m 33s 709ms 551µs 615ns`，超过该值会被钳制到最大值。
 ///
-/// Available since 1.3.0
+/// 自 1.3.0 起可用
 @"notify-on-command-finish-after": Duration = .{ .duration = 5 * std.time.ns_per_s },
 
-/// Extra environment variables to pass to commands launched in a terminal
-/// surface. The format is `env=KEY=VALUE`.
+/// 传递给终端界面中所启动命令的额外环境变量。格式为 `env=KEY=VALUE`。
 ///
 /// `env = foo=bar`
 /// `env = bar=baz`
 ///
-/// Setting `env` to an empty string will reset the entire map to default
-/// (empty).
+/// 将 `env` 设为空字符串会把整个映射重置为默认值（空）。
 ///
 /// `env =`
 ///
-/// Setting a key to an empty string will remove that particular key and
-/// corresponding value from the map.
+/// 将某个键设为空字符串会把该键及其对应值从映射中移除。
 ///
 /// `env = foo=bar`
 /// `env = foo=`
 ///
-/// will result in `foo` not being passed to the launched commands.
+/// 结果是 `foo` 不会被传递给所启动的命令。
 ///
-/// Setting a key multiple times will overwrite previous entries.
+/// 对同一个键多次赋值会覆盖此前的条目。
 ///
 /// `env = foo=bar`
 /// `env = foo=baz`
 ///
-/// will result in `foo=baz` being passed to the launched commands.
+/// 结果是传递给所启动命令的是 `foo=baz`。
 ///
-/// These environment variables will override any existing environment
-/// variables set by Ghostty. For example, if you set `GHOSTTY_RESOURCES_DIR`
-/// then the value you set here will override the value Ghostty typically
-/// automatically injects.
+/// 这些环境变量会覆盖 Ghostty 已设置的同名环境变量。例如若设置了
+/// `GHOSTTY_RESOURCES_DIR`，则此处设置的值会覆盖 Ghostty 通常自动注入的值。
 ///
-/// These environment variables _will not_ be passed to commands run by Ghostty
-/// for other purposes, like `open` or `xdg-open` used to open URLs in your
-/// browser.
+/// 这些环境变量 _不会_ 传递给 Ghostty 为其他目的运行的命令，例如用于在浏览器中打开
+/// URL 的 `open` 或 `xdg-open`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 env: RepeatableStringMap = .{},
 
-/// Data to send as input to the command on startup.
+/// 启动时作为输入发送给命令的数据。
 ///
-/// The configured `command` will be launched using the typical rules,
-/// then the data specified as this input will be written to the pty
-/// before any other input can be provided.
+/// Ghostty 会按常规规则启动所配置的 `command`，随后在任何其他输入之前，把此处指定
+/// 的数据写入 pty。
 ///
-/// The bytes are sent as-is with no additional encoding. Therefore, be
-/// cautious about input that can contain control characters, because this
-/// can be used to execute programs in a shell.
+/// 这些字节会原样发送，不作额外编码。因此对可能包含控制字符的输入需保持谨慎，它们
+/// 可被用来在 shell 中执行程序。
 ///
-/// The format of this value is:
+/// 该值的格式为：
 ///
-///   * `raw:<string>` - Send raw text as-is. This uses Zig string literal
-///     syntax so you can specify control characters and other standard
-///     escapes.
+///   * `raw:<string>` - 原样发送文本。此处使用 Zig 字符串字面量语法，因此可以指定
+///     控制字符和其他标准转义。
 ///
-///   * `path:<path>` - Read a filepath and send the contents. The path
-///     must be to a file with finite length. e.g. don't use a device
-///     such as `/dev/stdin` or `/dev/urandom` as these will block
-///     terminal startup indefinitely. Files are limited to 10MB
-///     in size to prevent excessive memory usage. If you have files
-///     larger than this you should write a script to read the file
-///     and send it to the terminal.
+///   * `path:<path>` - 读取一个文件路径并发送其内容。该路径必须指向长度有限的文件，
+///     例如不要使用 `/dev/stdin` 或 `/dev/urandom` 之类的设备，它们会让终端启动
+///     无限期阻塞。文件大小上限为 10MB，以防内存占用过高。若文件超过该大小，应自行
+///     编写脚本读取文件并发送给终端。
 ///
-/// If no valid prefix is found, it is assumed to be a `raw:` input.
-/// This is an ergonomic choice to allow you to simply write
-/// `input = "Hello, world!"` (a common case) without needing to prefix
-/// every value with `raw:`.
+/// 若未找到有效前缀，则视为 `raw:` 输入。这是出于易用性的取舍，让常见情形下可以直接
+/// 写 `input = "Hello, world!"`，而无需为每个值都加 `raw:` 前缀。
 ///
-/// This can be repeated multiple times to send more data. The data
-/// is concatenated directly with no separator characters in between
-/// (e.g. no newline).
+/// 该配置可重复多次以发送更多数据。各段数据会直接拼接，中间不插入任何分隔字符
+/// （例如不会插入换行）。
 ///
-/// If any of the input sources do not exist, then none of the input
-/// will be sent. Input sources are not verified until the terminal
-/// is starting, so missing paths will not show up in config validation.
+/// 若任一输入来源不存在，则所有输入都不会被发送。输入来源要到终端启动时才会校验，
+/// 因此缺失的路径不会在配置校验阶段暴露出来。
 ///
-/// Changing this configuration at runtime will only affect new
-/// terminals.
+/// 在运行时更改该配置只会影响新建的终端。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 input: RepeatableReadableIO = .{},
 
-/// If true, keep the terminal open after the command exits. Normally, the
-/// terminal window closes when the running command (such as a shell) exits.
-/// With this true, the terminal window will stay open until any keypress is
-/// received.
+/// 若为 true，命令退出后仍保持终端打开。通常运行中的命令（例如 shell）退出时，终端
+/// 窗口会随之关闭。该项为 true 时，终端窗口会一直保持打开，直到接收到任意按键。
 ///
-/// This is primarily useful for scripts or debugging.
+/// 该配置主要用于脚本或调试。
 @"wait-after-command": bool = false,
 
-/// The number of milliseconds of runtime below which we consider a process exit
-/// to be abnormal. This is used to show an error message when the process exits
-/// too quickly.
+/// 运行时长低于该毫秒数时，进程退出被视为异常退出。该配置用于在进程退出过快时显示
+/// 错误提示。
 ///
-/// On Linux, this must be paired with a non-zero exit code. On macOS, we allow
-/// any exit code because of the way shell processes are launched via the login
-/// command.
+/// 在 Linux 上，这还须配合非零退出码。在 macOS 上则允许任意退出码，因为 shell 进程
+/// 是通过 login 命令启动的。
 @"abnormal-command-exit-runtime": u32 = 250,
 
-/// The size of the scrollback buffer in bytes. This also includes the active
-/// screen. No matter what this is set to, enough memory will always be
-/// allocated for the visible screen and anything leftover is the limit for
-/// the scrollback.
+/// 回滚缓冲区的大小，以字节为单位，其中也包含活动屏幕。无论该项设为何值，可见屏幕
+/// 所需的内存总会被分配，余下部分才是回滚缓冲区的上限。
 ///
-/// When this limit is reached, the oldest lines are removed from the
-/// scrollback.
+/// 达到该上限后，最旧的行会从回滚缓冲区中移除。
 ///
-/// Scrollback is stored in memory and allocated lazily up to this limit, so
-/// setting a very large limit does not immediately consume that amount of
-/// memory. On supported systems with scrollback compression enabled, Ghostty
-/// attempts to compress fully historical pages which are not currently visible
-/// while the terminal is idle. This can reduce physical memory usage, depending
-/// on the contents of the scrollback.
+/// 回滚内容存放在内存中，并在该上限内按需惰性分配，因此设置很大的上限并不会立即占用
+/// 相应大小的内存。在启用了回滚压缩的受支持系统上，Ghostty 会在终端空闲时尝试压缩
+/// 当前不可见的纯历史页面。视回滚内容而定，这可以降低物理内存占用。
 ///
-/// This limit always measures the uncompressed logical size of the terminal
-/// pages. Compression does not allow Ghostty to retain more history than the
-/// configured limit. Accessing compressed history restores it transparently
-/// and may increase the terminal's physical memory usage again.
+/// 该上限衡量的始终是终端页面未压缩的逻辑大小。压缩并不能让 Ghostty 保留超过所配置
+/// 上限的历史内容。访问已压缩的历史内容时会透明地还原，可能使终端的物理内存占用重新
+/// 上升。
 ///
-/// This size is per terminal surface, not for the entire application.
+/// 该大小按终端界面计算，而非整个应用。
 ///
-/// A separate maximum can be set with `scrollback-limit-lines`; if both limits
-/// are set, then the first one reached will determine when scrollback is
-/// removed.
+/// 另有 `scrollback-limit-lines` 可设置行数上限；若两个上限都已设置，则以先达到的
+/// 那个决定何时移除回滚内容。
 ///
-/// The default is 50 MB. Set this to `unlimited` to remove the byte limit.
+/// 默认值为 50 MB。设为 `unlimited` 可取消字节上限。
 ///
-/// This can be changed at runtime but will only affect new terminal surfaces.
+/// 该项可在运行时更改，但只影响新建的终端界面。
 @"scrollback-limit-bytes": Limit(usize, 50_000_000) = .default,
 
-/// The maximum number of lines of scrollback to retain. This excludes
-/// the active screen. Soft-wrapped lines count as multiple lines.
+/// 回滚内容保留的最大行数，不含活动屏幕。软换行的行按多行计算。
 ///
-/// This limit is an estimate. Internally, Ghostty will only trim lines
-/// up to the minimum allocation unit that is used internally (called a
-/// "page"). The size of a page depends on how many styles, graphemes, etc.
-/// take up the screen. In practice, this can be anywhere from a handful to
-/// a couple hundred lines. Importantly, memory is capped either way.
-/// This means that the actual limited lines will likely be slightly
-/// higher in practice.
+/// 该上限是一个估计值。在内部实现上，Ghostty 只会按最小分配单元（称为“页”）为单位
+/// 裁剪行。一页的大小取决于屏幕上占用了多少样式、字素等，实际可能从几行到数百行不等。
+/// 重要的是无论如何内存都有上限。这意味着实际限制的行数在实践中很可能略高于配置值。
 ///
-/// The default is `unlimited`. A separate maximum can be set with
-/// `scrollback-limit-bytes`; if both limits are set, then the first one reached
-/// will determine when scrollback is removed.
+/// 默认值为 `unlimited`。另有 `scrollback-limit-bytes` 可设置字节上限；若两个上限
+/// 都已设置，则以先达到的那个决定何时移除回滚内容。
 ///
-/// This can be changed at runtime but will only affect new terminal surfaces.
+/// 该项可在运行时更改，但只影响新建的终端界面。
 @"scrollback-limit-lines": Limit(usize, std.math.maxInt(usize)) = .default,
 
-/// Whether to compress scrollback pages while the terminal is idle.
+/// 终端空闲时是否压缩回滚页面。
 ///
-/// Ghostty does its best to only compress when idle and decompress
-/// as needed. This means that compression doesn't lower IO throughput.
-/// We recommend you keep it on.
+/// Ghostty 会尽力做到仅在空闲时压缩、按需解压，因此压缩不会降低 IO 吞吐量。建议保持
+/// 开启。
 ///
-/// The scrollback limit remains an uncompressed logical limit regardless of
-/// this setting, so disabling compression can increase physical memory usage
-/// but does not change how much history is retained.
+/// 无论该设置为何，回滚上限始终是未压缩的逻辑上限，因此禁用压缩会增加物理内存占用，
+/// 但不改变保留的历史内容数量。
 ///
-/// Text-heavy terminal history generally compresses to approximately 10% to
-/// 30% of its uncompressed page memory, corresponding to a 70% to 90% reduction
-/// in physical memory for pages which are compressed. Compression savings are
-/// content-dependent.
+/// 以文本为主的终端历史通常可压缩到未压缩页面内存的约 10% 到 30%，即被压缩页面的
+/// 物理内存减少 70% 到 90%。压缩带来的节省取决于具体内容。
 ///
-/// Note that the way Ghostty works is that we compress and discard the
-/// physical/resident memory but we retain virtual mappings. You will not
-/// see a decrease in virtual memory usage, but you will see a decrease
-/// in physical/memory usage.
+/// 注意 Ghostty 的做法是：压缩后释放物理/常驻内存，但保留虚拟映射。因此虚拟内存
+/// 占用不会下降，物理内存占用会下降。
 ///
-/// Changing this at runtime affects future compression work. Pages which are
-/// already compressed remain compressed until their contents are accessed.
+/// 在运行时更改该项只影响后续的压缩工作。已被压缩的页面会保持压缩状态，直到其内容
+/// 被访问。
 @"scrollback-compression": bool = true,
 
-/// Control when the scrollbar is shown to scroll the scrollback buffer.
+/// 控制何时显示用于滚动回滚缓冲区的滚动条。
 ///
-/// The default value is `system`.
+/// 默认值为 `system`。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///   * `system` - Respect the system settings for when to show scrollbars.
-///     On macOS, we only show scrollbars while actively scrolling or hovering
-///     the gutter. If the system setting is set to "Always", the scrollbar
-///     will be shown when the mouse is over the gutter area.
+///   * `system` - 遵循系统设置决定何时显示滚动条。在 macOS 上，仅在正在滚动或指针
+///     悬停于滚动槽时显示滚动条。若系统设置为“始终”，则指针位于滚动槽区域时会显示
+///     滚动条。
 ///
-///   * `never` - Never show a scrollbar. You can still scroll using the mouse,
-///     keybind actions, etc. but you will not have a visual UI widget showing
-///     a scrollbar.
+///   * `never` - 从不显示滚动条。仍可通过鼠标、快捷键动作等方式滚动，只是不会出现
+///     表示滚动条的可视控件。
 scrollbar: Scrollbar = .system,
 
-/// Match a regular expression against the terminal text and associate clicking
-/// it with an action. This can be used to match URLs, file paths, etc. Actions
-/// can be opening using the system opener (e.g. `open` or `xdg-open`) or
-/// executing any arbitrary binding action.
+/// 用正则表达式匹配终端文本，并把点按该文本关联到某个动作。可用于匹配 URL、文件路径
+/// 等。动作可以是用系统打开程序打开（例如 `open` 或 `xdg-open`），也可以是执行任意
+/// 绑定动作。
 ///
-/// Links that are configured earlier take precedence over links that are
-/// configured later.
+/// 配置在前的链接优先级高于配置在后的链接。
 ///
-/// A default link that matches a URL and opens it in the system opener always
-/// exists. This can be disabled using `link-url`.
+/// 始终存在一条默认链接，用于匹配 URL 并交由系统打开程序打开。该默认链接可通过
+/// `link-url` 禁用。
 ///
-/// TODO: This can't currently be set!
+/// TODO：该项目前还无法设置！
 link: RepeatableLink = .{},
 
-/// Enable URL matching. URLs are matched on hover with control (Linux) or
-/// command (macOS) pressed and open using the default system application for
-/// the linked URL.
+/// 启用 URL 匹配。按住 control（Linux）或 command（macOS）并悬停时匹配 URL，并用
+/// 该链接对应的系统默认程序打开。
 ///
-/// The URL matcher is always lowest priority of any configured links (see
-/// `link`). If you want to customize URL matching, use `link` and disable this.
+/// 在所有已配置的链接（参见 `link`）中，URL 匹配器的优先级始终最低。若要自定义 URL
+/// 匹配，请使用 `link` 并禁用该项。
 @"link-url": bool = true,
 
-/// Enable hyperlinks created with the OSC 8 escape sequence. When disabled,
-/// OSC 8 hyperlinks are not highlighted, previewed, copied, or opened.
+/// 启用由 OSC 8 转义序列创建的超链接。禁用后，OSC 8 超链接不会被高亮、预览、复制或
+/// 打开。
 ///
-/// This does not affect URL matching controlled by `link-url`.
+/// 该项不影响由 `link-url` 控制的 URL 匹配。
 ///
-/// Available since: 1.4.0
+/// 自 1.4.0 起可用。
 @"link-osc8": bool = true,
 
-/// Show link previews for a matched URL.
+/// 为匹配到的 URL 显示链接预览。
 ///
-/// When true, link previews are shown for all matched URLs. When false, link
-/// previews are never shown. When set to "osc8", link previews are only shown
-/// for hyperlinks created with the OSC 8 sequence (in this case, the link text
-/// can differ from the link destination).
+/// 设为 true 时，所有匹配到的 URL 都会显示链接预览；设为 false 时从不显示；设为
+/// "osc8" 时仅为由 OSC 8 序列创建的超链接显示预览（此时链接文本可能与链接目标不同）。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"link-previews": LinkPreviews = .true,
 
-/// Whether to start the window in a maximized state. This setting applies
-/// to new windows and does not apply to tabs, splits, etc. However, this setting
-/// will apply to all new windows, not just the first one.
+/// 窗口是否以最大化状态启动。该设置作用于新建窗口，不作用于标签页、分屏等。不过它会
+/// 作用于所有新建窗口，而不只是第一个。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 maximize: bool = false,
 
-/// Start new windows in fullscreen. This setting applies to new windows and
-/// does not apply to tabs, splits, etc. However, this setting will apply to all
-/// new windows, not just the first one.
+/// 新建窗口时以全屏启动。该设置作用于新建窗口，不作用于标签页、分屏等。不过它会作用
+/// 于所有新建窗口，而不只是第一个。
 ///
-/// Allowable values are:
+/// 允许的取值为：
 ///
-///   * `false` - Don't start in fullscreen (default)
-///   * `true` - Start in native fullscreen
-///   * `non-native` - (macOS only) Start in non-native fullscreen, hiding the
-///     menu bar. This is faster than native fullscreen since it doesn't use
-///     animations. On non-macOS platforms, this behaves the same as `true`.
-///   * `non-native-visible-menu` - (macOS only) Start in non-native fullscreen,
-///     keeping the menu bar visible. On non-macOS platforms, behaves like `true`.
-///   * `non-native-padded-notch` - (macOS only) Start in non-native fullscreen,
-///     hiding the menu bar but padding for the notch on applicable devices.
-///     On non-macOS platforms, behaves like `true`.
+///   * `false` - 不以全屏启动（默认值）
+///   * `true` - 以原生全屏启动
+///   * `non-native` -（仅 macOS）以非原生全屏启动并隐藏菜单栏。由于不使用动画，
+///     该方式比原生全屏更快。在非 macOS 平台上其行为与 `true` 相同。
+///   * `non-native-visible-menu` -（仅 macOS）以非原生全屏启动并保持菜单栏可见。
+///     在非 macOS 平台上其行为与 `true` 相同。
+///   * `non-native-padded-notch` -（仅 macOS）以非原生全屏启动并隐藏菜单栏，同时为
+///     带刘海的设备预留内边距。在非 macOS 平台上其行为与 `true` 相同。
 ///
-/// Important: tabs DO NOT WORK with non-native fullscreen modes. Non-native
-/// fullscreen removes the titlebar and macOS native tabs require the titlebar.
-/// If you use tabs, use `true` (native) instead.
+/// 重要提示：标签页在非原生全屏模式下无法使用。非原生全屏会移除标题栏，而 macOS
+/// 原生标签页需要标题栏。若要使用标签页，请改用 `true`（原生全屏）。
 ///
-/// On macOS, `true` (native fullscreen) does not work if `window-decoration`
-/// is set to `false`, because native fullscreen on macOS requires window
-/// decorations.
+/// 在 macOS 上，若 `window-decoration` 设为 `false`，则 `true`（原生全屏）无效，
+/// 因为 macOS 的原生全屏需要窗口装饰。
 fullscreen: Fullscreen = .false,
 
-/// The title Ghostty will use for the window. This will force the title of the
-/// window to be this title at all times and Ghostty will ignore any set title
-/// escape sequences programs (such as Neovim) may send.
+/// Ghostty 用于窗口的标题。设置后，窗口标题会始终固定为该标题，Ghostty 会忽略程序
+/// （例如 Neovim）可能发送的任何设置标题的转义序列。
 ///
-/// If you want a blank title, set this to one or more spaces by quoting
-/// the value. For example, `title = " "`. This effectively hides the title.
-/// This is necessary because setting a blank value resets the title to the
-/// default value of the running program.
+/// 若想要空白标题，可用引号把值设为一个或多个空格，例如 `title = " "`，这实际上会
+/// 隐藏标题。之所以必须这样做，是因为设置空值会把标题重置为运行中程序的默认值。
 ///
-/// This configuration can be reloaded at runtime. If it is set, the title
-/// will update for all windows. If it is unset, the next title change escape
-/// sequence will be honored but previous changes will not retroactively
-/// be set. This latter case may require you to restart programs such as Neovim
-/// to get the new title.
+/// 该配置可在运行时重新加载。若已设置，所有窗口的标题都会更新；若取消设置，下一次
+/// 标题变更转义序列会被采纳，但此前的变更不会追溯生效。后一种情况下，可能需要重启
+/// Neovim 之类的程序才能得到新标题。
 title: ?[:0]const u8 = null,
 
-/// The setting that will change the application class value.
+/// 用于更改应用程序类名（application class）的设置。
 ///
-/// This controls the class field of the `WM_CLASS` X11 property (when running
-/// under X11), the Wayland application ID (when running under Wayland), and the
-/// bus name that Ghostty uses to connect to DBus.
+/// 该配置控制 X11 下 `WM_CLASS` 属性的 class 字段（在 X11 环境中运行时）、Wayland
+/// 下的 application ID（在 Wayland 环境中运行时），以及 Ghostty 连接 DBus 所用的
+/// 总线名称。
 ///
-/// Note that changing this value between invocations will create new, separate
-/// instances, of Ghostty when running with `gtk-single-instance=true`. See that
-/// option for more details.
+/// 注意，在 `gtk-single-instance=true` 下启动时，各次启动之间更改该值会创建彼此
+/// 独立的 Ghostty 新实例。详见该选项的说明。
 ///
-/// Changing this value may break launching Ghostty from `.desktop` files, via
-/// DBus activation, or systemd user services as the system is expecting Ghostty
-/// to connect to DBus using the default `class` when it is launched.
+/// 更改该值可能导致无法通过 `.desktop` 文件、DBus 激活或 systemd 用户服务启动
+/// Ghostty，因为系统预期 Ghostty 在启动时使用默认的 `class` 连接 DBus。
 ///
-/// The class name must follow the requirements defined [in the GTK
-/// documentation](https://docs.gtk.org/gio/type_func.Application.id_is_valid.html).
+/// 类名必须符合 [GTK 文档](https://docs.gtk.org/gio/type_func.Application.id_is_valid.html)
+/// 中规定的要求。
 ///
-/// The default is `com.mitchellh.ghostty`.
+/// 默认值为 `com.mitchellh.ghostty`。
 ///
-/// This only affects GTK builds.
+/// 该配置仅影响 GTK 构建。
 class: ?[:0]const u8 = null,
 
-/// This controls the instance name field of the `WM_CLASS` X11 property when
-/// running under X11. It has no effect otherwise.
+/// 该配置控制在 X11 环境中运行时 `WM_CLASS` 属性的 instance name 字段，在其他环境
+/// 下无效。
 ///
-/// The default is `ghostty`.
+/// 默认值为 `ghostty`。
 ///
-/// This only affects GTK builds.
+/// 该配置仅影响 GTK 构建。
 @"x11-instance-name": ?[:0]const u8 = null,
 
-/// The directory to change to after starting the command.
+/// 启动命令后要切换到的目录。
 ///
-/// This setting is secondary to the `window-inherit-working-directory`
-/// setting. If a previous Ghostty terminal exists in the same process,
-/// `window-inherit-working-directory` will take precedence. Otherwise, this
-/// setting will be used. Typically, this setting is used only for the first
-/// window.
+/// 该设置的优先级低于 `window-inherit-working-directory`。若同一进程中已存在先前的
+/// Ghostty 终端，则以 `window-inherit-working-directory` 为准；否则使用该设置。
+/// 通常该设置只对第一个窗口起作用。
 ///
-/// The default is `inherit` except in special scenarios listed next. On macOS,
-/// if Ghostty can detect it is launched from launchd (double-clicked) or
-/// `open`, then it defaults to `home`. On Linux with GTK, if Ghostty can detect
-/// it was launched from a desktop launcher, then it defaults to `home`.
+/// 除下列特殊场景外，默认值为 `inherit`。在 macOS 上，若 Ghostty 能检测到自己是由
+/// launchd（双击）或 `open` 启动的，则默认值为 `home`。在使用 GTK 的 Linux 上，
+/// 若 Ghostty 能检测到自己是由桌面启动器启动的，则默认值为 `home`。
 ///
-/// The value of this must be an absolute path, a path prefixed with `~/`
-/// (the tilde will be expanded to the user's home directory), or
-/// one of the special values below:
+/// 该值必须是绝对路径、以 `~/` 开头的路径（波浪号会展开为用户主目录），或下列特殊
+/// 值之一：
 ///
-///   * `home` - The home directory of the executing user.
+///   * `home` - 执行用户的主目录。
 ///
-///   * `inherit` - The working directory of the launching process.
+///   * `inherit` - 启动进程的工作目录。
 @"working-directory": ?WorkingDirectory = null,
 
-/// Key bindings. The format is `trigger=action`. Duplicate triggers will
-/// overwrite previously set values. The list of actions is available in
-/// the documentation or using the `ghostty +list-actions` command.
+/// 快捷键绑定。格式为 `trigger=action`。重复的触发条件会覆盖此前设置的值。动作列表
+/// 可在文档中查阅，或使用 `ghostty +list-actions` 命令获取。
 ///
-/// Trigger: `+`-separated list of keys and modifiers. Example: `ctrl+a`,
-/// `ctrl+shift+b`, `up`.
+/// 触发条件（Trigger）：以 `+` 分隔的按键与修饰键列表。例如：`ctrl+a`、
+/// `ctrl+shift+b`、`up`。
 ///
-/// If the key is a single Unicode codepoint, the trigger will match
-/// any presses that produce that codepoint. These are impacted by
-/// keyboard layouts. For example, `a` will match the `a` key on a
-/// QWERTY keyboard, but will match the `q` key on a AZERTY keyboard
-/// (assuming US physical layout).
+/// 若按键是单个 Unicode 码位，则该触发条件会匹配任何产生该码位的按键动作。这会受
+/// 键盘布局影响。例如 `a` 在 QWERTY 键盘上匹配 `a` 键，而在 AZERTY 键盘上匹配 `q`
+/// 键（假定物理布局为美式）。
 ///
-/// For Unicode codepoints, matching is done by comparing the set of
-/// modifiers with the unmodified codepoint. The unmodified codepoint is
-/// sometimes called an "unshifted character" in other software, but all
-/// modifiers are considered, not only shift. For example, `ctrl+a` will match
-/// `a` but not `ctrl+shift+a` (which is `A` on a US keyboard).
+/// 对于 Unicode 码位，匹配方式是比较修饰键集合与未加修饰的码位。未加修饰的码位在
+/// 其他软件中有时称为“未按 shift 的字符”，但这里考虑的是全部修饰键，而不只是 shift。
+/// 例如 `ctrl+a` 匹配 `a`，但不匹配 `ctrl+shift+a`（在美式键盘上即 `A`）。
 ///
-/// Further, codepoint matching is case-insensitive and the unmodified
-/// codepoint is always case folded for comparison. As a result,
-/// `ctrl+A` configured will match when `ctrl+a` is pressed. Note that
-/// this means some key combinations are impossible depending on keyboard
-/// layout. For example, `ctrl+_` is impossible on a US keyboard because
-/// `_` is `shift+-` and `ctrl+shift+-` is not equal to `ctrl+_` (because
-/// the modifiers don't match!). More details on impossible key combinations
-/// can be found at this excellent source written by Qt developers:
+/// 此外，码位匹配不区分大小写，未加修饰的码位在比较前总会做大小写折叠。因此配置的
+/// `ctrl+A` 会在按下 `ctrl+a` 时匹配。注意这意味着某些组合键在特定键盘布局下无法
+/// 实现。例如在美式键盘上 `ctrl+_` 是不可能的，因为 `_` 是 `shift+-`，而
+/// `ctrl+shift+-` 并不等于 `ctrl+_`（因为修饰键不匹配）。关于不可能的组合键，Qt
+/// 开发者撰写的这份资料讲解得很好：
 /// https://doc.qt.io/qt-6/qkeysequence.html#keyboard-layout-issues
 ///
-/// Physical key codes can be specified by using any of the key codes
-/// as specified by the [W3C specification](https://www.w3.org/TR/uievents-code/).
-/// For example, `KeyA` will match the physical `a` key on a US standard
-/// keyboard regardless of the keyboard layout. These are case-sensitive.
+/// 物理键码可使用 [W3C 规范](https://www.w3.org/TR/uievents-code/)中定义的任意键码
+/// 指定。例如 `KeyA` 会匹配美式标准键盘上的物理 `a` 键，与键盘布局无关。这些键码
+/// 区分大小写。
 ///
-/// For aesthetic reasons, the w3c codes also support snake case. For
-/// example, `key_a` is equivalent to `KeyA`. The only exceptions are
-/// function keys, e.g. `F1` is `f1` (no underscore). This is a consequence
-/// of our internal code using snake case but is purposely supported
-/// and tested so it is safe to use. It allows an all-lowercase binding
-/// which I find more aesthetically pleasing.
+/// 出于美观考虑，W3C 键码也支持蛇形命名。例如 `key_a` 等价于 `KeyA`。唯一的例外是
+/// 功能键，例如 `F1` 写作 `f1`（不带下划线）。这源于内部代码使用蛇形命名，但该写法
+/// 是有意支持并经过测试的，可放心使用。它允许写出全小写的绑定，笔者认为这样更美观。
 ///
-/// Function keys such as `insert`, `up`, `f5`, etc. are also specified
-/// using the keys as specified by the previously linked W3C specification.
+/// `insert`、`up`、`f5` 等功能键同样使用前述 W3C 规范中定义的键名指定。
 ///
-/// Physical keys always match with a higher priority than Unicode codepoints,
-/// so if you specify both `a` and `KeyA`, the physical key will always be used
-/// regardless of what order they are configured.
+/// 物理键的匹配优先级始终高于 Unicode 码位，因此若同时指定了 `a` 和 `KeyA`，无论
+/// 配置顺序如何，都会使用物理键。
 ///
-/// The special key `catch_all` can be used to match any key that is not
-/// otherwise bound. This can be combined with modifiers, for example
-/// `ctrl+catch_all` will match any key pressed with `ctrl` that is not
-/// otherwise bound. When looking up a binding, Ghostty first tries to match
-/// `catch_all` with modifiers. If no match is found and the event has
-/// modifiers, it falls back to `catch_all` without modifiers.
+/// 特殊键 `catch_all` 可用于匹配任何未被其他绑定占用的按键。它可与修饰键组合，例如
+/// `ctrl+catch_all` 会匹配任何与 `ctrl` 同时按下且未被其他绑定占用的按键。查找绑定
+/// 时，Ghostty 先尝试匹配带修饰键的 `catch_all`；若未匹配到且事件带有修饰键，则回退
+/// 到不带修饰键的 `catch_all`。
 ///
-/// Valid modifiers are `shift`, `ctrl` (alias: `control`), `alt` (alias: `opt`,
-/// `option`), and `super` (alias: `cmd`, `command`). You may use the modifier
-/// or the alias. When debugging keybinds, the non-aliased modifier will always
-/// be used in output.
+/// 有效的修饰键为 `shift`、`ctrl`（别名：`control`）、`alt`（别名：`opt`、`option`）
+/// 和 `super`（别名：`cmd`、`command`）。可以使用修饰键本名或别名。调试快捷键时，
+/// 输出中始终使用非别名的修饰键名。
 ///
-/// Note: The fn or "globe" key on keyboards are not supported as a
-/// modifier. This is a limitation of the operating systems and GUI toolkits
-/// that Ghostty uses.
+/// 注意：键盘上的 fn 键或“地球仪”键不支持作为修饰键。这是 Ghostty 所依赖的操作系统
+/// 与图形工具包的限制。
 ///
-/// Some additional notes for triggers:
+/// 关于触发条件的一些补充说明：
 ///
-///   * modifiers cannot repeat, `ctrl+ctrl+a` is invalid.
+///   * 修饰键不能重复，`ctrl+ctrl+a` 无效。
 ///
-///   * modifiers and keys can be in any order, `shift+a+ctrl` is *weird*,
-///     but valid.
+///   * 修饰键与按键可以任意顺序排列，`shift+a+ctrl` 虽然 *怪异* 但有效。
 ///
-///   * only a single key input is allowed, `ctrl+a+b` is invalid.
+///   * 只允许一个按键输入，`ctrl+a+b` 无效。
 ///
-/// You may also specify multiple triggers separated by `>` to require a
-/// sequence of triggers to activate the action. For example,
-/// `ctrl+a>n=new_window` will only trigger the `new_window` action if the
-/// user presses `ctrl+a` followed separately by `n`. In other software, this
-/// is sometimes called a leader key, a key chord, a key table, etc. There
-/// is no hardcoded limit on the number of parts in a sequence.
+/// 也可以用 `>` 分隔多个触发条件，要求按顺序触发才执行动作。例如
+/// `ctrl+a>n=new_window` 只有在用户先按 `ctrl+a`、再单独按 `n` 时才触发
+/// `new_window` 动作。在其他软件中，这有时称为引导键（leader key）、组合键
+/// （key chord）、键位表（key table）等。序列的段数没有硬性上限。
 ///
-/// Warning: If you define a sequence as a CLI argument to `ghostty`,
-/// you probably have to quote the keybind since `>` is a special character
-/// in most shells. Example: ghostty --keybind='ctrl+a>n=new_window'
+/// 警告：若把序列写作 `ghostty` 的命令行参数，通常需要给该快捷键加引号，因为 `>`
+/// 在多数 shell 中是特殊字符。示例：ghostty --keybind='ctrl+a>n=new_window'
 ///
-/// A trigger sequence has some special handling:
+/// 触发序列有一些特殊处理：
 ///
-///   * Ghostty will wait an indefinite amount of time for the next key in
-///     the sequence. There is no way to specify a timeout. The only way to
-///     force the output of a prefix key is to assign another keybind to
-///     specifically output that key (e.g. `ctrl+a>ctrl+a=text:foo`) or
-///     press an unbound key which will send both keys to the program.
+///   * Ghostty 会无限期等待序列中的下一个按键，无法指定超时。要强制输出前缀键，
+///     唯一的办法是另外绑定一个专门输出该键的快捷键（例如
+///     `ctrl+a>ctrl+a=text:foo`），或按下一个未绑定的键，此时两个键都会发送给程序。
 ///
-///   * If an unbound key is pressed during a sequence and a `catch_all`
-///     binding exists that would `ignore` the input, the entire sequence
-///     is dropped and nothing happens. Otherwise, the entire sequence is
-///     encoded and sent to the running program as if no keybind existed.
+///   * 若在序列过程中按下未绑定的键，且存在会 `ignore` 该输入的 `catch_all` 绑定，
+///     则整个序列被丢弃，不产生任何效果。否则整个序列会被编码并发送给运行中的程序，
+///     如同没有设置过任何快捷键。
 ///
-///   * If a prefix in a sequence is previously bound, the sequence will
-///     override the previous binding. For example, if `ctrl+a` is bound to
-///     `new_window` and `ctrl+a>n` is bound to `new_tab`, pressing `ctrl+a`
-///     will do nothing.
+///   * 若序列中的某个前缀此前已被绑定，则该序列会覆盖此前的绑定。例如 `ctrl+a` 绑定
+///     到 `new_window`，而 `ctrl+a>n` 绑定到 `new_tab`，则按下 `ctrl+a` 不会有任何
+///     效果。
 ///
-///   * Adding to the above, if a previously bound sequence prefix is
-///     used in a new, non-sequence binding, the entire previously bound
-///     sequence will be unbound. For example, if you bind `ctrl+a>n` and
-///     `ctrl+a>t`, and then bind `ctrl+a` directly, both `ctrl+a>n` and
-///     `ctrl+a>t` will become unbound.
+///   * 承上，若此前已绑定的序列前缀被用于一个新的非序列绑定，则此前绑定的整个序列都
+///     会被解绑。例如先绑定了 `ctrl+a>n` 和 `ctrl+a>t`，之后又直接绑定 `ctrl+a`，
+///     则 `ctrl+a>n` 和 `ctrl+a>t` 都会失效。
 ///
-///   * Trigger sequences are not allowed for `global:` or `all:`-prefixed
-///     triggers. This is a limitation we could remove in the future.
+///   * 带 `global:` 或 `all:` 前缀的触发条件不允许使用触发序列。这是我们未来可能
+///     解除的限制。
 ///
-/// Action is the action to take when the trigger is satisfied. It takes the
-/// format `action` or `action:param`. The latter form is only valid if the
-/// action requires a parameter.
+/// 动作（Action）是触发条件满足时要执行的操作，格式为 `action` 或 `action:param`。
+/// 后一种形式只在该动作需要参数时有效。
 ///
-///   * `ignore` - Do nothing, ignore the key input. This can be used to
-///     black hole certain inputs to have no effect.
+///   * `ignore` - 什么也不做，忽略该按键输入。可用于把某些输入变为无效。
 ///
-///   * `unbind` - Remove the binding. This makes it so the previous action
-///     is removed, and the key will be sent through to the child command
-///     if it is printable. Unbind will remove any matching trigger,
-///     including `physical:`-prefixed triggers without specifying the
-///     prefix.
+///   * `unbind` - 移除该绑定。此前的动作会被移除，若按键可打印则会透传给子命令。
+///     unbind 会移除任何匹配的触发条件，包括带 `physical:` 前缀的触发条件（无需
+///     指定该前缀）。
 ///
-///   * `csi:text` - Send a CSI sequence. e.g. `csi:A` sends "cursor up".
+///   * `csi:text` - 发送一个 CSI 序列。例如 `csi:A` 发送“光标上移”。
 ///
-///   * `esc:text` - Send an escape sequence. e.g. `esc:d` deletes to the
-///     end of the word to the right.
+///   * `esc:text` - 发送一个转义序列。例如 `esc:d` 删除到右侧单词末尾。
 ///
-///   * `text:text` - Send a string. Uses Zig string literal syntax.
-///     e.g. `text:\x15` sends Ctrl-U.
+///   * `text:text` - 发送一个字符串，使用 Zig 字符串字面量语法。例如 `text:\x15`
+///     发送 Ctrl-U。
 ///
-///   * All other actions can be found in the documentation or by using the
-///     `ghostty +list-actions` command.
+///   * 其余所有动作可在文档中查阅，或使用 `ghostty +list-actions` 命令获取。
 ///
-/// Some notes for the action:
+/// 关于动作的一些说明：
 ///
-///   * The parameter is taken as-is after the `:`. Double quotes or
-///     other mechanisms are included and NOT parsed. If you want to
-///     send a string value that includes spaces, wrap the entire
-///     trigger/action in double quotes. Example: `--keybind="up=csi:A B"`
+///   * `:` 之后的参数按原样取用。双引号或其他机制会被包含在内且 **不会** 被解析。
+///     若要发送包含空格的字符串值，请把整个触发条件/动作用双引号括起来。示例：
+///     `--keybind="up=csi:A B"`
 ///
-/// There are some additional special values that can be specified for
-/// keybind:
+/// keybind 还可指定一些额外的特殊值：
 ///
-///   * `keybind=clear` will clear all set keybindings. Warning: this
-///     removes ALL keybindings up to this point, including the default
-///     keybindings.
+///   * `keybind=clear` 会清除所有已设置的快捷键。警告：这会移除在此之前的 **全部**
+///     快捷键，包括默认快捷键。
 ///
-/// The keybind trigger can be prefixed with some special values to change
-/// the behavior of the keybind. These are:
+/// 快捷键的触发条件可加上一些特殊前缀以改变其行为，这些前缀为：
 ///
 ///  * `all:`
 ///
-///    Make the keybind apply to all terminal surfaces. By default,
-///    keybinds only apply to the focused terminal surface. If this is true,
-///    then the keybind will be sent to all terminal surfaces. This only
-///    applies to actions that are surface-specific. For actions that
-///    are already global (e.g. `quit`), this prefix has no effect.
+///    使该快捷键作用于所有终端界面。默认情况下快捷键只作用于聚焦的终端界面；加上该
+///    前缀后，快捷键会发送给所有终端界面。该前缀只对界面相关的动作有意义，对本就
+///    全局的动作（例如 `quit`）没有影响。
 ///
-///    Available since: 1.0.0
+///    自 1.0.0 起可用。
 ///
 ///  * `global:`
 ///
-///    Make the keybind global. By default, keybinds only work within Ghostty
-///    and under the right conditions (application focused, sometimes terminal
-///    focused, etc.). If you want a keybind to work globally across your system
-///    (e.g. even when Ghostty is not focused), specify this prefix.
-///    This prefix implies `all:`.
+///    使该快捷键全局生效。默认情况下快捷键只在 Ghostty 内部、且满足相应条件时才生效
+///    （应用已聚焦，有时还要求终端已聚焦等）。若希望快捷键在整个系统范围内生效
+///    （例如 Ghostty 未聚焦时也生效），请指定该前缀。该前缀隐含 `all:`。
 ///
-///    Note: this does not work in all environments; see the additional notes
-///    below for more information.
+///    注意：该前缀并非在所有环境下都有效，详见下文补充说明。
 ///
-///    Available since: 1.0.0 on macOS, 1.2.0 on GTK
+///    在 macOS 上自 1.0.0 起可用，在 GTK 上自 1.2.0 起可用。
 ///
 ///  * `unconsumed:`
 ///
-///    Do not consume the input. By default, a keybind will consume the input,
-///    meaning that the associated encoding (if any) will not be sent to the
-///    running program in the terminal. If you wish to send the encoded value
-///    to the program, specify the `unconsumed:` prefix before the entire
-///    keybind. For example: `unconsumed:ctrl+a=reload_config`. `global:` and
-///    `all:`-prefixed keybinds will always consume the input regardless of
-///    this setting. Since they are not associated with a specific terminal
-///    surface, they're never encoded.
+///    不消费该输入。默认情况下快捷键会消费输入，即对应的编码（若有）不会发送给终端中
+///    运行的程序。若希望把编码后的值发送给程序，请在整条快捷键前加上 `unconsumed:`
+///    前缀，例如 `unconsumed:ctrl+a=reload_config`。无论该设置如何，带 `global:`
+///    或 `all:` 前缀的快捷键始终消费输入，因为它们不与特定终端界面关联，永远不会被
+///    编码。
 ///
-///    Available since: 1.0.0
+///    自 1.0.0 起可用。
 ///
 ///  * `performable:`
 ///
-///    Only consume the input if the action is able to be performed.
-///    For example, the `copy_to_clipboard` action will only consume the input
-///    if there is a selection to copy. If there is no selection, Ghostty
-///    behaves as if the keybind was not set. This has no effect with `global:`
-///    or `all:`-prefixed keybinds. For key sequences, this will reset the
-///    sequence if the action is not performable (acting identically to not
-///    having a keybind set at all).
+///    仅在动作确实可执行时才消费输入。例如 `copy_to_clipboard` 动作只在存在可复制的
+///    选区时才消费输入；若没有选区，Ghostty 的行为如同未设置该快捷键。该前缀对带
+///    `global:` 或 `all:` 前缀的快捷键无效。对于按键序列，若动作不可执行则会重置该
+///    序列（表现与完全未设置快捷键一致）。
 ///
-///    Performable keybinds will not appear as menu shortcuts in the
-///    application menu. This is because the menu shortcuts force the
-///    action to be performed regardless of the state of the terminal.
-///    Performable keybinds will still work, they just won't appear as
-///    a shortcut label in the menu.
+///    可执行判定型（performable）的快捷键不会作为菜单快捷键出现在应用菜单中，因为
+///    菜单快捷键会强制执行动作而不考虑终端状态。此类快捷键仍然有效，只是不会在菜单中
+///    显示为快捷键标签。
 ///
-///    Available since: 1.1.0
+///    自 1.1.0 起可用。
 ///
-/// Keybind triggers are not unique per prefix combination. For example,
-/// `ctrl+a` and `global:ctrl+a` are not two separate keybinds. The keybind
-/// set later will overwrite the keybind set earlier. In this case, the
-/// `global:` keybind will be used.
+/// 不同前缀组合下的触发条件并不互相独立。例如 `ctrl+a` 与 `global:ctrl+a` 并非两条
+/// 不同的快捷键，后设置的会覆盖先设置的。在该例中最终生效的是 `global:` 快捷键。
 ///
-/// Multiple prefixes can be specified. For example,
-/// `global:unconsumed:ctrl+a=reload_config` will make the keybind global
-/// and not consume the input to reload the config.
+/// 可以同时指定多个前缀。例如 `global:unconsumed:ctrl+a=reload_config` 会让该快捷键
+/// 全局生效，同时不消费输入，用于重新加载配置。
 ///
-/// On macOS, this feature requires accessibility permissions to be granted
-/// to Ghostty. When a `global:` keybind is specified and Ghostty is launched
-/// or reloaded, Ghostty will attempt to request these permissions.
-/// If the permissions are not granted, the keybind will not work. On macOS,
-/// you can find these permissions in System Preferences -> Privacy & Security
-/// -> Accessibility.
+/// 在 macOS 上，该功能要求已授予 Ghostty 辅助功能权限。当指定了 `global:` 快捷键
+/// 且 Ghostty 启动或重新加载配置时，Ghostty 会尝试请求这些权限。若权限未被授予，该
+/// 快捷键不会生效。在 macOS 上，可在“系统设置 -> 隐私与安全性 -> 辅助功能”中找到
+/// 这些权限。
 ///
-/// Since Ghostty 1.4.0, global shortcuts on Linux are primarily supported
-/// through the [`vicinae-hotkey-v1`](https://github.com/vicinaehq/vicinae-wayland-protocols/tree/main/staging/vicinae-hotkey)
-/// protocol, available out-of-the-box with the following Wayland compositors
-/// and desktop environments:
+/// 自 Ghostty 1.4.0 起，Linux 上的全局快捷键主要通过
+/// [`vicinae-hotkey-v1`](https://github.com/vicinaehq/vicinae-wayland-protocols/tree/main/staging/vicinae-hotkey)
+/// 协议实现，以下 Wayland 合成器与桌面环境开箱即可支持：
 ///
-///   - Hyprland since version 0.56.0
+///   - Hyprland 0.56.0 及以上版本
 ///
-/// On X11 or when your Wayland compositor/desktop environment does not
-/// support `vicinae-hotkey-v1`, the much more widely-used
-/// [XDG Global Shortcuts](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
-/// protocol is used instead.
+/// 在 X11 上，或所用 Wayland 合成器/桌面环境不支持 `vicinae-hotkey-v1` 时，则改用
+/// 应用更广泛的
+/// [XDG 全局快捷键](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
+/// 协议。
 ///
-/// Note: XDG Global Shortcuts rely on a functional XDG Desktop Portal
-/// implementation **that is designed to be used with your desktop environment
-/// or compositor**. Please make sure that you have the correct one installed.
+/// 注意：XDG 全局快捷键依赖一个可用的 XDG Desktop Portal 实现，**且该实现须为配合
+/// 所用桌面环境或合成器而设计**。请确认已安装正确的实现。
 ///
-/// Desktop environments that are known to support the XDG Global Shortcuts
-/// protocol include:
+/// 已知支持 XDG 全局快捷键协议的桌面环境包括：
 ///
-///  - KDE Plasma since [5.27](https://kde.org/announcements/plasma/5/5.27.0/#wayland)
-///    with `xdg-desktop-portal-kde` installed
+///  - KDE Plasma [5.27](https://kde.org/announcements/plasma/5/5.27.0/#wayland)
+///    及以上版本，且已安装 `xdg-desktop-portal-kde`
 ///
-///  - GNOME since [48](https://release.gnome.org/48/#and-thats-not-all) with
-///    `xdg-desktop-portal-gnome` installed
+///  - GNOME [48](https://release.gnome.org/48/#and-thats-not-all) 及以上版本，
+///    且已安装 `xdg-desktop-portal-gnome`
 ///
-///  - Hyprland before version 0.56.0, with `xdg-desktop-portal-hyprland`
-///    installed. **Some manual configuration is required.** Consult the steps
-///    outlined on the [Hyprland Wiki](https://wiki.hypr.land/Configuring/Basics/Binds/#dbus-global-shortcuts)
-///    to set up D-Bus-based global shortcuts correctly.
+///  - 0.56.0 之前版本的 Hyprland，且已安装 `xdg-desktop-portal-hyprland`。
+///    **需要手动配置。** 请参照 [Hyprland Wiki](https://wiki.hypr.land/Configuring/Basics/Binds/#dbus-global-shortcuts)
+///    中的步骤，正确设置基于 D-Bus 的全局快捷键。
 ///
-/// Desktop environments and compositors that don't implement either protocol
-/// do not support global shortcuts, like wlroots-based compositors e.g. Sway
-/// (see [upstream issue](https://github.com/emersion/xdg-desktop-portal-wlr/issues/240))
-/// and COSMIC.
+/// 两种协议都未实现的桌面环境与合成器不支持全局快捷键，例如基于 wlroots 的合成器
+/// Sway（参见[上游 issue](https://github.com/emersion/xdg-desktop-portal-wlr/issues/240)）
+/// 和 COSMIC。
 ///
-/// ## Chained Actions
+/// ## 链式动作
 ///
-/// A keybind can have multiple actions by using the `chain` keyword for
-/// subsequent actions. When a keybind is activated, all chained actions are
-/// executed in order. The syntax is:
+/// 一条快捷键可以对应多个动作：后续动作使用 `chain` 关键字指定。快捷键被触发时，
+/// 所有链式动作会按顺序执行。语法为：
 ///
 /// ```ini
 /// keybind = ctrl+a=new_window
 /// keybind = chain=goto_split:left
 /// ```
 ///
-/// This binds `ctrl+a` to first open a new window, then move focus to the
-/// left split. Each `chain` entry appends an action to the most recently
-/// defined keybind. You can chain as many actions as you want:
+/// 这会把 `ctrl+a` 绑定为先打开新窗口，再把焦点移到左侧分屏。每条 `chain` 记录都会
+/// 向最近定义的那条快捷键追加一个动作。可以链接任意多个动作：
 ///
 /// ```ini
 /// keybind = ctrl+a=new_window
@@ -1866,527 +1514,427 @@ class: ?[:0]const u8 = null,
 /// keybind = chain=toggle_fullscreen
 /// ```
 ///
-/// Chained actions cannot have prefixes like `global:` or `unconsumed:`.
-/// The flags from the original keybind apply to the entire chain.
+/// 链式动作不能带 `global:` 或 `unconsumed:` 之类的前缀。原快捷键上的标志适用于整条
+/// 动作链。
 ///
-/// Chained actions work with key sequences as well. For example:
+/// 链式动作同样适用于按键序列，例如：
 ///
 /// ```ini
 /// keybind = ctrl+a>n=new_window
 /// keybind = chain=goto_split:left
 /// ````
 ///
-/// Chains with key sequences apply to the most recent binding in the
-/// sequence.
+/// 用于按键序列时，链式动作作用于该序列中最近定义的那条绑定。
 ///
-/// Chained keybinds are available since Ghostty 1.3.0.
+/// 链式快捷键自 Ghostty 1.3.0 起可用。
 ///
-/// ## Key Tables
+/// ## 键位表
 ///
-/// You may also create a named set of keybindings known as a "key table."
-/// A key table must be explicitly activated for the bindings to become
-/// available. This can be used to implement features such as a
-/// "copy mode", "vim mode", etc. Generically, this can implement modal
-/// keyboard input.
+/// 还可以创建具名的快捷键集合，称为“键位表”（key table）。键位表必须被显式激活，其中
+/// 的绑定才会生效。该机制可用于实现“复制模式”“vim 模式”等功能。概括地说，它可以实现
+/// 模态键盘输入。
 ///
-/// Key tables are defined using the syntax `<table>/<binding>`. The
-/// `<binding>` value is everything documented above for keybinds. The
-/// `<table>` value is the name of the key table. Table names can contain
-/// anything except `/`, `=`, `+`, and `>`. The characters `+` and `>` are
-/// reserved for keybind syntax (modifier combinations and key sequences).
-/// For example `foo/ctrl+a=new_window` defines a binding within a table
-/// named `foo`.
+/// 键位表使用 `<table>/<binding>` 语法定义。其中 `<binding>` 就是上文所述的全部快捷键
+/// 写法，`<table>` 是键位表的名称。表名可包含除 `/`、`=`、`+` 和 `>` 之外的任意字符，
+/// 其中 `+` 和 `>` 为快捷键语法保留（分别用于修饰键组合与按键序列）。例如
+/// `foo/ctrl+a=new_window` 会在名为 `foo` 的表中定义一条绑定。
 ///
-/// Tables are activated and deactivated using the binding actions
-/// `activate_key_table:<name>` and `deactivate_key_table`. Other table
-/// related binding actions also exist; see the documentation for a full list.
-/// These are the primary way to interact with key tables.
+/// 键位表通过绑定动作 `activate_key_table:<name>` 和 `deactivate_key_table` 激活与
+/// 停用。还存在其他与键位表相关的绑定动作，完整列表见文档。这些动作是与键位表交互的
+/// 主要方式。
 ///
-/// Binding lookup proceeds from the innermost table outward, so keybinds in
-/// the default table remain available unless explicitly unbound in an inner
-/// table.
+/// 绑定查找从最内层的表向外进行，因此除非在内层表中显式解绑，默认表中的快捷键始终
+/// 可用。
 ///
-/// A key table has some special syntax and handling:
+/// 键位表有一些特殊语法与处理方式：
 ///
-///   * `<name>/` (with no binding) defines and clears a table, resetting all
-///     of its keybinds and settings.
+///   * `<name>/`（不带绑定）用于定义并清空一个表，重置其全部快捷键与设置。
 ///
-///   * You cannot activate a table that is already the innermost table; such
-///     attempts are ignored. However, the same table can appear multiple times
-///     in the stack as long as it is not innermost (e.g., `A -> B -> A -> B`
-///     is valid, but `A -> B -> B` is not).
+///   * 无法激活已经处于最内层的表，此类尝试会被忽略。不过只要不是最内层，同一个表可以
+///     在栈中多次出现（例如 `A -> B -> A -> B` 有效，而 `A -> B -> B` 无效）。
 ///
-///   * A table can be activated in one-shot mode using
-///     `activate_key_table_once:<name>`. A one-shot table is automatically
-///     deactivated when any non-catch-all binding is invoked.
+///   * 可用 `activate_key_table_once:<name>` 以一次性模式激活某个表。一次性表在任何
+///     非 catch-all 绑定被触发后会自动停用。
 ///
-///   * Key sequences work within tables: `foo/ctrl+a>ctrl+b=new_window`.
-///     If an invalid key is pressed, the sequence ends but the table remains
-///     active.
+///   * 按键序列在表内同样有效：`foo/ctrl+a>ctrl+b=new_window`。若按下无效按键，序列
+///     结束，但该表仍保持激活。
 ///
-///   * Chain actions work within tables, the `chain` keyword applies to
-///     the most recently defined binding in the table. e.g. if you set
-///     `table/ctrl+a=new_window` you can chain by using `chain=text:hello`.
-///     Important: chain itself doesn't get prefixed with the table name,
-///     since it applies to the most recent binding in any table.
+///   * 链式动作在表内同样有效，`chain` 关键字作用于该表中最近定义的那条绑定。例如
+///     设置了 `table/ctrl+a=new_window` 后，可用 `chain=text:hello` 进行链接。
+///     重要提示：`chain` 本身不加表名前缀，因为它作用于任意表中最近定义的那条绑定。
 ///
-///   * Prefixes like `global:` work within tables:
-///     `foo/global:ctrl+a=new_window`.
+///   * `global:` 之类的前缀在表内同样有效：`foo/global:ctrl+a=new_window`。
 ///
-/// Key tables are available since Ghostty 1.3.0.
+/// 键位表自 Ghostty 1.3.0 起可用。
 keybind: Keybinds = .{},
 
-/// Remap modifier keys within Ghostty. This allows you to swap or reassign
-/// modifier keys at the application level without affecting system-wide
-/// settings.
+/// 在 Ghostty 内部重映射修饰键。这样可以在应用层面交换或重新指定修饰键，而不影响
+/// 系统全局设置。
 ///
-/// The format is `from=to` where both `from` and `to` are modifier key names.
-/// You can use generic names like `ctrl`, `alt`, `shift`, `super` (macOS:
-/// `cmd`/`command`) or sided names like `left_ctrl`, `right_alt`, etc.
+/// 格式为 `from=to`，其中 `from` 和 `to` 都是修饰键名。可以使用 `ctrl`、`alt`、
+/// `shift`、`super`（macOS 上为 `cmd`/`command`）这类通用名称，也可以使用
+/// `left_ctrl`、`right_alt` 等分左右的名称。
 ///
-/// This will NOT change keyboard layout or key encodings outside of Ghostty.
-/// For example, on macOS, `option+a` may still produce `å` even if `option` is
-/// remapped to `ctrl`. Desktop environments usually handle key layout long
-/// before Ghostty receives the key events.
+/// 该配置 **不会** 改变 Ghostty 之外的键盘布局或按键编码。例如在 macOS 上，即使把
+/// `option` 重映射为 `ctrl`，`option+a` 仍可能产生 `å`。桌面环境通常在 Ghostty
+/// 收到按键事件之前就已处理完键盘布局。
 ///
-/// Example:
+/// 示例：
 ///
 ///     key-remap = ctrl=super
 ///     key-remap = left_control=right_alt
 ///
-/// Important notes:
+/// 重要说明：
 ///
-/// * This is a one-way remap. If you remap `ctrl=super`, then the physical
-///   Ctrl key acts as Super, but the Super key remains Super.
+/// * 这是单向重映射。若把 `ctrl=super`，则物理 Ctrl 键表现为 Super，而 Super 键
+///   仍然是 Super。
 ///
-/// * Remaps are not transitive. If you remap `ctrl=super` and `alt=ctrl`,
-///   pressing Alt will produce Ctrl, NOT Super.
+/// * 重映射不具有传递性。若同时设置 `ctrl=super` 和 `alt=ctrl`，按下 Alt 会产生
+///   Ctrl，而 **不是** Super。
 ///
-/// * This affects both keybind matching and terminal input encoding.
-///   This does NOT impact keyboard layout or how keys are interpreted
-///   prior to Ghostty receiving them. For example, `option+a` on macOS
-///   may still produce `å` even if `option` is remapped to `ctrl`.
+/// * 该配置同时影响快捷键匹配与终端输入编码，但 **不会** 影响键盘布局，也不会影响
+///   按键在到达 Ghostty 之前如何被解释。例如在 macOS 上，即使把 `option` 重映射为
+///   `ctrl`，`option+a` 仍可能产生 `å`。
 ///
-/// * Generic modifiers (e.g. `ctrl`) match both left and right physical keys.
-///   Use sided names (e.g. `left_ctrl`) to remap only one side.
+/// * 通用修饰键（例如 `ctrl`）同时匹配左右两侧的物理键。若只想重映射其中一侧，请
+///   使用分左右的名称（例如 `left_ctrl`）。
 ///
-/// There are other edge case scenarios that may not behave as expected
-/// but are working as intended the way this feature is designed:
+/// 还有一些边界场景的表现可能不符合直觉，但按该功能的设计属于预期行为：
 ///
-/// * On macOS, bindings in the main menu will trigger before any remapping
-///   is done. This is because macOS itself handles menu activation and
-///   this happens before Ghostty receives the key event. To workaround
-///   this, you should unbind the menu items and rebind them using your
-///   desired modifier.
+/// * 在 macOS 上，主菜单中的快捷键会在任何重映射之前触发。这是因为菜单激活由 macOS
+///   自身处理，发生在 Ghostty 收到按键事件之前。要绕开该问题，应先解绑相应菜单项，
+///   再用所需的修饰键重新绑定。
 ///
-/// This configuration can be repeated to specify multiple remaps.
+/// 该配置可重复多次，以指定多组重映射。
 @"key-remap": KeyRemapSet = .empty,
 
-/// Horizontal window padding. This applies padding between the terminal cells
-/// and the left and right window borders. The value is in points, meaning that
-/// it will be scaled appropriately for screen DPI.
+/// 窗口水平内边距。该配置在终端单元格与窗口左右边界之间添加内边距。取值以磅为单位，
+/// 因此会按屏幕 DPI 适当缩放。
 ///
-/// If this value is set too large, the screen will render nothing, because the
-/// grid will be completely squished by the padding. It is up to you as the user
-/// to pick a reasonable value. If you pick an unreasonable value, a warning
-/// will appear in the logs.
+/// 若该值设得过大，屏幕将什么也渲染不出来，因为网格会被内边距完全挤压。取一个合理
+/// 的值是用户自己的责任。若取值不合理，日志中会出现一条警告。
 ///
-/// Changing this configuration at runtime will only affect new terminals, i.e.
-/// new windows, tabs, etc.
+/// 在运行时更改该配置只会影响新建的终端，即新窗口、新标签页等。
 ///
-/// To set a different left and right padding, specify two numerical values
-/// separated by a comma. For example, `window-padding-x = 2,4` will set the
-/// left padding to 2 and the right padding to 4. If you want to set both
-/// paddings to the same value, you can use a single value. For example,
-/// `window-padding-x = 2` will set both paddings to 2.
+/// 要为左右设置不同的内边距，可用逗号分隔两个数值。例如 `window-padding-x = 2,4`
+/// 会把左内边距设为 2、右内边距设为 4。若希望左右取值相同，可只写一个值，例如
+/// `window-padding-x = 2` 会把左右内边距都设为 2。
 @"window-padding-x": WindowPadding = .{ .top_left = 2, .bottom_right = 2 },
 
-/// Vertical window padding. This applies padding between the terminal cells and
-/// the top and bottom window borders. The value is in points, meaning that it
-/// will be scaled appropriately for screen DPI.
+/// 窗口垂直内边距。该配置在终端单元格与窗口上下边界之间添加内边距。取值以磅为单位，
+/// 因此会按屏幕 DPI 适当缩放。
 ///
-/// If this value is set too large, the screen will render nothing, because the
-/// grid will be completely squished by the padding. It is up to you as the user
-/// to pick a reasonable value. If you pick an unreasonable value, a warning
-/// will appear in the logs.
+/// 若该值设得过大，屏幕将什么也渲染不出来，因为网格会被内边距完全挤压。取一个合理
+/// 的值是用户自己的责任。若取值不合理，日志中会出现一条警告。
 ///
-/// Changing this configuration at runtime will only affect new terminals,
-/// i.e. new windows, tabs, etc.
+/// 在运行时更改该配置只会影响新建的终端，即新窗口、新标签页等。
 ///
-/// To set a different top and bottom padding, specify two numerical values
-/// separated by a comma. For example, `window-padding-y = 2,4` will set the
-/// top padding to 2 and the bottom padding to 4. If you want to set both
-/// paddings to the same value, you can use a single value. For example,
-/// `window-padding-y = 2` will set both paddings to 2.
+/// 要为上下设置不同的内边距，可用逗号分隔两个数值。例如 `window-padding-y = 2,4`
+/// 会把上内边距设为 2、下内边距设为 4。若希望上下取值相同，可只写一个值，例如
+/// `window-padding-y = 2` 会把上下内边距都设为 2。
 @"window-padding-y": WindowPadding = .{ .top_left = 2, .bottom_right = 2 },
 
-/// The viewport dimensions are usually not perfectly divisible by the cell
-/// size. In this case, some extra padding on the end of a column and the bottom
-/// of the final row may exist. If this is `true`, then this extra padding
-/// is automatically balanced between all four edges to minimize imbalance on
-/// one side. If this is `false`, the top left grid cell will always hug the
-/// edge with zero padding other than what may be specified with the other
-/// `window-padding` options.
+/// 视口尺寸通常无法被单元格尺寸整除。此时列末与最后一行下方可能残留额外的内边距。
+/// 若该项为 `true`，这些额外内边距会在四条边之间自动均衡，以减小某一侧的失衡。若为
+/// `false`，左上角的网格单元会始终紧贴边缘，除其他 `window-padding` 选项所指定的
+/// 内边距外没有额外留白。
 ///
-/// If other `window-padding` fields are set and this is `true`, this will still
-/// apply. The other padding is applied first and may affect how many grid cells
-/// actually exist, and this is applied last in order to balance the padding
-/// given a certain viewport size and grid cell size.
+/// 若其他 `window-padding` 字段已设置且该项为 `true`，两者仍会同时生效：先应用其他
+/// 内边距——这可能影响实际存在多少个网格单元——最后再应用该均衡处理，以在给定视口
+/// 尺寸与网格单元尺寸下平衡内边距。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-/// * `false` - No balancing is applied.
-/// * `true` - Balance the padding, but cap the top padding to avoid
-///   excessive space above the first row. Any excess is shifted to the
-///   bottom.
-/// * `equal` - Balance the padding equally on all sides without any
-///   top-padding cap. (Available since: 1.4.0)
+/// * `false` - 不做任何均衡。
+/// * `true` - 均衡内边距，但对顶部内边距设上限，以免第一行上方留白过多。多出的部分
+///   会挪到底部。
+/// * `equal` - 在四条边上完全均等地均衡内边距，不对顶部内边距设上限。
+///   （自 1.4.0 起可用）
 @"window-padding-balance": WindowPaddingBalance = .false,
 
-/// The color of the padding area of the window. Valid values are:
+/// 窗口内边距区域的颜色。有效值为：
 ///
-/// * `background` - The background color specified in `background`.
-/// * `extend` - Extend the background color of the nearest grid cell.
-/// * `extend-always` - Same as "extend" but always extends without applying
-///   any of the heuristics that disable extending noted below.
+/// * `background` - 使用 `background` 中指定的背景色。
+/// * `extend` - 延伸最邻近网格单元的背景色。
+/// * `extend-always` - 与 "extend" 相同，但始终延伸，不应用下文所述那些会禁用延伸的
+///   启发式判断。
 ///
-/// The "extend" value will be disabled in certain scenarios. On primary
-/// screen applications (e.g. not something like Neovim), the color will not
-/// be extended vertically if any of the following are true:
+/// "extend" 在某些场景下会被禁用。在主屏幕类程序中（即非 Neovim 之类的程序），若满足
+/// 下列任一条件，颜色不会在垂直方向延伸：
 ///
-/// * The nearest row has any cells that have the default background color.
-///   The thinking is that in this case, the default background color looks
-///   fine as a padding color.
-/// * The nearest row is a prompt row (requires shell integration). The
-///   thinking here is that prompts often contain powerline glyphs that
-///   do not look good extended.
-/// * The nearest row contains a perfect fit powerline character. These
-///   don't look good extended.
+/// * 最邻近的一行中存在使用默认背景色的单元格。其考虑是，此时默认背景色作为内边距
+///   颜色看起来就很合适。
+/// * 最邻近的一行是提示符行（需要 shell 集成）。其考虑是，提示符常包含 powerline
+///   字形，延伸后观感不佳。
+/// * 最邻近的一行包含完全贴合的 powerline 字符，这类字符延伸后观感不佳。
 @"window-padding-color": WindowPaddingColor = .background,
 
-/// Synchronize rendering with the screen refresh rate. If true, this will
-/// minimize tearing and align redraws with the screen but may cause input
-/// latency. If false, this will maximize redraw frequency but may cause tearing,
-/// and under heavy load may use more CPU and power.
+/// 将渲染与屏幕刷新率同步。设为 true 可最大程度减少画面撕裂并使重绘与屏幕对齐，但
+/// 可能带来输入延迟。设为 false 可最大化重绘频率，但可能出现撕裂，且在高负载下会
+/// 占用更多 CPU 与电量。
 ///
-/// This defaults to true because out-of-sync rendering on macOS can
-/// cause kernel panics (macOS 14.4+) and performance issues for external
-/// displays over some hardware such as DisplayLink. If you want to minimize
-/// input latency, set this to false with the known aforementioned risks.
+/// 默认值为 true，因为在 macOS 上不同步的渲染可能引发内核崩溃（macOS 14.4+），并在
+/// 通过 DisplayLink 等硬件连接外接显示器时引发性能问题。若希望把输入延迟降到最低，
+/// 可在了解上述风险的前提下设为 false。
 ///
-/// Changing this value at runtime will only affect new terminals.
+/// 在运行时更改该值只会影响新建的终端。
 ///
-/// This setting is only supported currently on macOS.
+/// 该设置目前仅在 macOS 上受支持。
 @"window-vsync": bool = true,
 
-/// If true, new windows will inherit the working directory of the
-/// previously focused window. If no window was previously focused, the default
-/// working directory will be used (the `working-directory` option).
+/// 若为 true，新建窗口会继承此前聚焦窗口的工作目录。若此前没有聚焦过任何窗口，则使用
+/// 默认工作目录（即 `working-directory` 选项）。
 @"window-inherit-working-directory": bool = true,
 
-/// If true, new tabs will inherit the working directory of the
-/// previously focused tab. If no tab was previously focused, the default
-/// working directory will be used (the `working-directory` option).
+/// 若为 true，新建标签页会继承此前聚焦标签页的工作目录。若此前没有聚焦过任何标签页，
+/// 则使用默认工作目录（即 `working-directory` 选项）。
 @"tab-inherit-working-directory": bool = true,
 
-/// If true, new split panes will inherit the working directory of the
-/// previously focused split. If no split was previously focused, the default
-/// working directory will be used (the `working-directory` option).
+/// 若为 true，新建分屏会继承此前聚焦分屏的工作目录。若此前没有聚焦过任何分屏，则使用
+/// 默认工作目录（即 `working-directory` 选项）。
 @"split-inherit-working-directory": bool = true,
 
-/// If true, new windows and tabs will inherit the font size of the previously
-/// focused window. If no window was previously focused, the default font size
-/// will be used. If this is false, the default font size specified in the
-/// configuration `font-size` will be used.
+/// 若为 true，新建窗口和标签页会继承此前聚焦窗口的字号。若此前没有聚焦过任何窗口，则
+/// 使用默认字号。若为 false，则使用配置项 `font-size` 中指定的默认字号。
 @"window-inherit-font-size": bool = true,
 
-/// Configure a preference for window decorations. This setting specifies
-/// a _preference_; the actual OS, desktop environment, window manager, etc.
-/// may override this preference. Ghostty will do its best to respect this
-/// preference but it may not always be possible.
+/// 配置对窗口装饰的偏好。该设置表达的是一种 _偏好_，实际的操作系统、桌面环境、窗口
+/// 管理器等可能覆盖该偏好。Ghostty 会尽力遵循该偏好，但并非总能做到。
 ///
-/// Valid values:
+/// 有效值：
 ///
 ///  * `none`
 ///
-///    All window decorations will be disabled. Titlebar, borders, etc. will
-///    not be shown. On macOS, this will also disable tabs (enforced by the
-///    system).
+///    禁用全部窗口装饰，不显示标题栏、边框等。在 macOS 上这还会禁用标签页（由系统
+///    强制）。
 ///
 ///  * `auto`
 ///
-///    Automatically decide to use either client-side or server-side
-///    decorations based on the detected preferences of the current OS and
-///    desktop environment. This option usually makes Ghostty look the most
-///    "native" for your desktop.
+///    根据检测到的当前操作系统与桌面环境偏好，自动选择客户端侧或服务端侧装饰。该选项
+///    通常能让 Ghostty 在所用桌面上看起来最“原生”。
 ///
 ///  * `client`
 ///
-///    Prefer client-side decorations.
+///    优先使用客户端侧装饰。
 ///
-///    Available since: 1.1.0
+///    自 1.1.0 起可用。
 ///
 ///  * `server`
 ///
-///    Prefer server-side decorations. This is only relevant on Linux with GTK,
-///    either on X11, or Wayland on a compositor that supports the
-///    `org_kde_kwin_server_decoration` protocol (e.g. KDE Plasma, but almost
-///    any non-GNOME desktop supports this protocol).
+///    优先使用服务端侧装饰。该值只在使用 GTK 的 Linux 上有意义，适用于 X11，或运行
+///    在支持 `org_kde_kwin_server_decoration` 协议的合成器上的 Wayland（例如 KDE
+///    Plasma，实际上几乎所有非 GNOME 桌面都支持该协议）。
 ///
-///    If `server` is set but the environment doesn't support server-side
-///    decorations, client-side decorations will be used instead.
+///    若设为 `server` 但环境不支持服务端侧装饰，则改用客户端侧装饰。
 ///
-///    Available since: 1.1.0
+///    自 1.1.0 起可用。
 ///
-/// The default value is `auto`.
+/// 默认值为 `auto`。
 ///
-/// For the sake of backwards compatibility and convenience, this setting also
-/// accepts boolean true and false values. If set to `true`, this is equivalent
-/// to `auto`. If set to `false`, this is equivalent to `none`.
-/// This is convenient for users who live primarily on systems that don't
-/// differentiate between client and server-side decorations (e.g. macOS and
-/// Windows).
+/// 出于向后兼容与便利考虑，该设置也接受布尔值 true 和 false。设为 `true` 等价于
+/// `auto`，设为 `false` 等价于 `none`。这对主要使用不区分客户端侧与服务端侧装饰的
+/// 系统（例如 macOS 和 Windows）的用户较为方便。
 ///
-/// The "toggle_window_decorations" keybind action can be used to create
-/// a keybinding to toggle this setting at runtime.
+/// 可用 "toggle_window_decorations" 快捷键动作创建一个在运行时切换该设置的快捷键。
 ///
-/// macOS: To hide the titlebar without removing the native window borders
-///        or rounded corners, use `macos-titlebar-style = hidden` instead.
+/// macOS：若只想隐藏标题栏而保留原生窗口边框和圆角，请改用
+///        `macos-titlebar-style = hidden`。
 @"window-decoration": WindowDecoration = .auto,
 
-/// The font that will be used for the application's window and tab titles.
+/// 用于应用窗口标题与标签页标题的字体。
 ///
-/// If this setting is left unset, the system default font will be used.
+/// 若该项未设置，将使用系统默认字体。
 ///
-/// Note: any font available on the system may be used, this font is not
-/// required to be a fixed-width font.
+/// 注意：可以使用系统上的任意字体，该字体不必是等宽字体。
 ///
-/// Available since: 1.0.0 on macOS, 1.1.0 on GTK
+/// 在 macOS 上自 1.0.0 起可用，在 GTK 上自 1.1.0 起可用。
 @"window-title-font-family": ?[:0]const u8 = null,
 
-/// The text that will be displayed in the subtitle of the window. Valid values:
+/// 显示在窗口副标题处的文本。有效值：
 ///
-///   * `false` - Disable the subtitle.
-///   * `working-directory` - Set the subtitle to the working directory of the
-///      surface.
+///   * `false` - 禁用副标题。
+///   * `working-directory` - 把副标题设为该界面的工作目录。
 ///
-/// This feature is only supported on GTK.
+/// 该功能仅在 GTK 上受支持。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"window-subtitle": WindowSubtitle = .false,
 
-/// The theme to use for the windows. Valid values:
+/// 窗口所使用的主题。有效值：
 ///
-///   * `auto` - Determine the theme based on the configured terminal
-///      background color. This has no effect if the "theme" configuration
-///      has separate light and dark themes. In that case, the behavior
-///      of "auto" is equivalent to "system".
-///   * `system` - Use the system theme.
-///   * `light` - Use the light theme regardless of system theme.
-///   * `dark` - Use the dark theme regardless of system theme.
-///   * `ghostty` - Use the background and foreground colors specified in the
-///     Ghostty configuration. This is only supported on Linux builds.
+///   * `auto` - 根据所配置的终端背景色判定主题。若 "theme" 配置分别设置了浅色与深色
+///      主题，则该值无效，此时 "auto" 的行为等同于 "system"。
+///   * `system` - 使用系统主题。
+///   * `light` - 无论系统主题为何，都使用浅色主题。
+///   * `dark` - 无论系统主题为何，都使用深色主题。
+///   * `ghostty` - 使用 Ghostty 配置中指定的背景色与前景色。该值仅在 Linux 构建中
+///     受支持。
 ///
-/// On macOS, if `macos-titlebar-style` is `tabs` or `transparent`, the window theme will be
-/// automatically set based on the luminosity of the terminal background color.
-/// This only applies to terminal windows. This setting will still apply to
-/// non-terminal windows within Ghostty.
+/// 在 macOS 上，若 `macos-titlebar-style` 为 `tabs` 或 `transparent`，窗口主题会
+/// 根据终端背景色的明度自动设定。这只作用于终端窗口，该设置对 Ghostty 中的非终端
+/// 窗口仍然有效。
 ///
-/// This is currently only supported on macOS and Linux.
+/// 该配置目前仅在 macOS 和 Linux 上受支持。
 @"window-theme": WindowTheme = .auto,
 
-/// The color space to use when interpreting terminal colors. "Terminal colors"
-/// refers to colors specified in your configuration and colors produced by
-/// direct-color SGR sequences.
+/// 解释终端颜色时所使用的色彩空间。“终端颜色”指配置中指定的颜色，以及由直接色 SGR
+/// 序列产生的颜色。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///   * `srgb` - Interpret colors in the sRGB color space. This is the default.
-///   * `display-p3` - Interpret colors in the Display P3 color space.
+///   * `srgb` - 在 sRGB 色彩空间中解释颜色。这是默认值。
+///   * `display-p3` - 在 Display P3 色彩空间中解释颜色。
 ///
-/// This setting is currently only supported on macOS.
+/// 该设置目前仅在 macOS 上受支持。
 @"window-colorspace": WindowColorspace = .srgb,
 
-/// The initial window size. This size is in terminal grid cells by default.
-/// Both values must be set to take effect. If only one value is set, it is
-/// ignored.
+/// 窗口的初始尺寸。该尺寸默认以终端网格单元为单位。两个值都设置后才会生效，若只设置
+/// 其中一个则会被忽略。
 ///
-/// We don't currently support specifying a size in pixels but a future change
-/// can enable that. If this isn't specified, the app runtime will determine
-/// some default size.
+/// 目前尚不支持以像素指定尺寸，后续变更可能会支持。若未指定，应用运行时会自行决定
+/// 某个默认尺寸。
 ///
-/// Note that the window manager may put limits on the size or override the
-/// size. For example, a tiling window manager may force the window to be a
-/// certain size to fit within the grid. There is nothing Ghostty will do about
-/// this, but it will make an effort.
+/// 注意，窗口管理器可能对尺寸施加限制或直接覆盖尺寸。例如平铺式窗口管理器可能强制
+/// 窗口取特定尺寸以适配其网格。对此 Ghostty 无能为力，但会尽力而为。
 ///
-/// Sizes larger than the screen size will be clamped to the screen size.
-/// This can be used to create a maximized-by-default window size.
+/// 大于屏幕尺寸的取值会被钳制到屏幕尺寸，可借此实现默认最大化的窗口尺寸。
 ///
-/// This will not affect new tabs, splits, or other nested terminal elements.
-/// This only affects the initial window size of any new window. Changing this
-/// value will not affect the size of the window after it has been created. This
-/// is only used for the initial size.
+/// 该配置不影响新建的标签页、分屏或其他嵌套的终端元素，只影响任何新窗口的初始尺寸。
+/// 更改该值不会改变已创建窗口的尺寸，它只用于初始尺寸。
 ///
-/// BUG: On Linux with GTK, the calculated window size will not properly take
-/// into account window decorations. As a result, the grid dimensions will not
-/// exactly match this configuration. If window decorations are disabled (see
-/// `window-decoration`), then this will work as expected.
+/// 缺陷：在使用 GTK 的 Linux 上，计算窗口尺寸时未能正确计入窗口装饰，因此网格尺寸
+/// 不会与该配置完全一致。若禁用了窗口装饰（参见 `window-decoration`），则该配置会
+/// 按预期工作。
 ///
-/// Windows smaller than 10 wide by 4 high are not allowed.
+/// 不允许小于 10 列 × 4 行的窗口。
 @"window-height": u32 = 0,
 @"window-width": u32 = 0,
 
-/// The starting window position. This position is in pixels and is relative
-/// to the top-left corner of the primary monitor. Both values must be set to take
-/// effect. If only one value is set, it is ignored.
+/// 窗口的初始位置。该位置以像素为单位，相对于主显示器的左上角。两个值都设置后才会
+/// 生效，若只设置其中一个则会被忽略。
 ///
-/// Note that the window manager may put limits on the position or override
-/// the position. For example, a tiling window manager may force the window
-/// to be a certain position to fit within the grid. There is nothing Ghostty
-/// will do about this, but it will make an effort.
+/// 注意，窗口管理器可能对位置施加限制或直接覆盖位置。例如平铺式窗口管理器可能强制
+/// 窗口取特定位置以适配其网格。对此 Ghostty 无能为力，但会尽力而为。
 ///
-/// Also note that negative values are also up to the operating system and
-/// window manager. Some window managers may not allow windows to be placed
-/// off-screen.
+/// 另请注意，负值同样取决于操作系统与窗口管理器，有些窗口管理器可能不允许把窗口放到
+/// 屏幕外。
 ///
-/// Invalid positions are runtime-specific, but generally the positions are
-/// clamped to the nearest valid position.
+/// 无效位置的处理方式因运行时而异，但通常会被钳制到最接近的有效位置。
 ///
-/// On macOS, the window position is relative to the top-left corner of
-/// the visible screen area. This means that if the menu bar is visible, the
-/// window will be placed below the menu bar.
+/// 在 macOS 上，窗口位置相对于可见屏幕区域的左上角。这意味着若菜单栏可见，窗口会被
+/// 放置在菜单栏下方。
 ///
-/// Note: this is only supported on macOS. The GTK runtime does not support
-/// setting the window position, as windows are only allowed position
-/// themselves in X11 and not Wayland.
+/// 注意：该配置仅在 macOS 上受支持。GTK 运行时不支持设置窗口位置，因为窗口只能在
+/// X11 中自行定位，Wayland 中不允许。
 @"window-position-x": ?i16 = null,
 @"window-position-y": ?i16 = null,
 
-/// Whether to enable saving and restoring window state. Window state includes
-/// their position, size, tabs, splits, etc. Some window state requires shell
-/// integration, such as preserving working directories. See `shell-integration`
-/// for more information.
+/// 是否启用窗口状态的保存与恢复。窗口状态包括位置、尺寸、标签页、分屏等。部分窗口
+/// 状态需要 shell 集成才能保留，例如工作目录。更多信息参见 `shell-integration`。
 ///
-/// There are three valid values for this configuration:
+/// 该配置有三个有效值：
 ///
-///   * `default` will use the default system behavior. On macOS, this
-///     will only save state if the application is forcibly terminated
-///     or if it is configured systemwide via Settings.app.
+///   * `default` 使用系统默认行为。在 macOS 上，只有应用被强制终止，或在“系统设置”
+///     中做了全局配置时，才会保存状态。
 ///
-///   * `never` will never save window state.
+///   * `never` 从不保存窗口状态。
 ///
-///   * `always` will always save window state whenever Ghostty is exited.
+///   * `always` 每次退出 Ghostty 时都保存窗口状态。
 ///
-/// If you change this value to `never` while Ghostty is not running, the next
-/// Ghostty launch will NOT restore the window state.
+/// 若在 Ghostty 未运行时把该值改为 `never`，下次启动 Ghostty **不会** 恢复窗口状态。
 ///
-/// If you change this value to `default` while Ghostty is not running and the
-/// previous exit saved state, the next Ghostty launch will still restore the
-/// window state. This is because Ghostty cannot know if the previous exit was
-/// due to a forced save or not (macOS doesn't provide this information).
+/// 若在 Ghostty 未运行时把该值改为 `default`，且上次退出保存过状态，则下次启动
+/// Ghostty 仍会恢复窗口状态。这是因为 Ghostty 无法得知上次退出是否属于强制保存
+/// （macOS 不提供该信息）。
 ///
-/// If you change this value so that window state is saved while Ghostty is not
-/// running, the previous window state will not be restored because Ghostty only
-/// saves state on exit if this is enabled.
+/// 若在 Ghostty 未运行时把该值改为会保存窗口状态的取值，此前的窗口状态不会被恢复，
+/// 因为 Ghostty 只在启用该项时才会在退出时保存状态。
 ///
-/// The default value is `default`.
+/// 默认值为 `default`。
 ///
-/// This is currently only supported on macOS. This has no effect on Linux.
+/// 该配置目前仅在 macOS 上受支持，在 Linux 上无效。
 @"window-save-state": WindowSaveState = .default,
 
-/// Resize the window in discrete increments of the focused surface's cell size.
-/// If this is disabled, surfaces are resized in pixel increments. Currently
-/// only supported on macOS.
+/// 按聚焦界面单元格尺寸的离散步长调整窗口大小。若禁用该项，界面按像素步长调整大小。
+/// 目前仅在 macOS 上受支持。
 @"window-step-resize": bool = false,
 
-/// The position where new tabs are created. Valid values:
+/// 新建标签页的位置。有效值：
 ///
-///   * `current` - Insert the new tab after the currently focused tab,
-///     or at the end if there are no focused tabs.
+///   * `current` - 把新标签页插入到当前聚焦标签页之后；若没有聚焦的标签页，则插入
+///     到末尾。
 ///
-///   * `end` - Insert the new tab at the end of the tab list.
+///   * `end` - 把新标签页插入到标签页列表末尾。
 @"window-new-tab-position": WindowNewTabPosition = .current,
 
-/// Whether to show the tab bar.
+/// 是否显示标签栏。
 ///
-/// Valid values:
+/// 有效值：
 ///
 ///  - `always`
 ///
-///    Always display the tab bar, even when there's only one tab.
+///    始终显示标签栏，即使只有一个标签页。
 ///
-///    Available since: 1.2.0
+///    自 1.2.0 起可用。
 ///
-///  - `auto` *(default)*
+///  - `auto` *（默认值）*
 ///
-///    Automatically show and hide the tab bar. The tab bar is only
-///    shown when there are two or more tabs present.
+///    自动显示与隐藏标签栏。仅当存在两个或更多标签页时才显示标签栏。
 ///
 ///  - `never`
 ///
-///    Never show the tab bar. Tabs are only accessible via the tab
-///    overview or by keybind actions.
+///    从不显示标签栏。此时只能通过标签页总览或快捷键动作访问标签页。
 ///
-/// Currently only supported on Linux (GTK).
+/// 目前仅在 Linux（GTK）上受支持。
 @"window-show-tab-bar": WindowShowTabBar = .auto,
 
-/// Background color for the window titlebar. This only takes effect if
-/// window-theme is set to ghostty. Currently only supported in the GTK app
-/// runtime.
+/// 窗口标题栏的背景色。仅当 window-theme 设为 ghostty 时才生效。目前仅在 GTK 应用
+/// 运行时中受支持。
 ///
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 @"window-titlebar-background": ?Color = null,
 
-/// Foreground color for the window titlebar. This only takes effect if
-/// window-theme is set to ghostty. Currently only supported in the GTK app
-/// runtime.
+/// 窗口标题栏的前景色。仅当 window-theme 设为 ghostty 时才生效。目前仅在 GTK 应用
+/// 运行时中受支持。
 ///
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 @"window-titlebar-foreground": ?Color = null,
 
-/// Controls when drag handles are shown over splits,
-/// allowing splits to be rearranged with mouse controls.
+/// 控制何时在分屏上显示拖拽手柄，以便用鼠标重新排布分屏。
 ///
-/// Valid values:
+/// 有效值：
 ///
 ///  - `always`
 ///
-///    Always display the drag handle, even when there's only one split.
+///    始终显示拖拽手柄，即使只有一个分屏。
 ///
-///  - `auto` *(default)*
+///  - `auto` *（默认值）*
 ///
-///    Automatically show and hide the drag handle.
+///    自动显示与隐藏拖拽手柄。
 ///
-///    On Linux, the handle is only shown when there are two or
-///    more splits present.
+///    在 Linux 上，仅当存在两个或更多分屏时才显示手柄。
 ///
-///    On macOS, the handle is only hidden when there's one split
-///    in **fullscreen** mode, otherwise it's shown when hovered.
+///    在 macOS 上，仅当处于 **全屏** 模式且只有一个分屏时才隐藏手柄，其余情况下
+///    指针悬停时会显示。
 ///
 ///  - `never`
 ///
-///    Never show the drag handle. Splits then cannot be rearranged with
-///    mouse controls.
+///    从不显示拖拽手柄。此时无法用鼠标重新排布分屏。
 ///
-/// Available since: 1.4.0.
+/// 自 1.4.0 起可用。
 @"drag-handle": DragHandle = .auto,
 
-/// This controls when resize overlays are shown. Resize overlays are a
-/// transient popup that shows the size of the terminal while the surfaces are
-/// being resized. The possible options are:
+/// 控制何时显示尺寸提示浮层。尺寸提示浮层是一个短暂出现的弹出框，在调整界面大小时
+/// 显示终端的尺寸。可选值为：
 ///
-///   * `always` - Always show resize overlays.
-///   * `never` - Never show resize overlays.
-///   * `after-first` - The resize overlay will not appear when the surface
-///                     is first created, but will show up if the surface is
-///                     subsequently resized.
+///   * `always` - 始终显示尺寸提示浮层。
+///   * `never` - 从不显示尺寸提示浮层。
+///   * `after-first` - 界面首次创建时不显示浮层，但此后若调整界面大小则会显示。
 ///
-/// The default is `after-first`.
+/// 默认值为 `after-first`。
 @"resize-overlay": ResizeOverlay = .@"after-first",
 
-/// If resize overlays are enabled, this controls the position of the overlay.
-/// The possible options are:
+/// 若已启用尺寸提示浮层，该配置控制浮层的位置。可选值为：
 ///
 ///   * `center`
 ///   * `top-left`
@@ -2396,576 +1944,473 @@ keybind: Keybinds = .{},
 ///   * `bottom-center`
 ///   * `bottom-right`
 ///
-/// The default is `center`.
+/// 默认值为 `center`。
 @"resize-overlay-position": ResizeOverlayPosition = .center,
 
-/// If resize overlays are enabled, this controls how long the overlay is
-/// visible on the screen before it is hidden. The default is ¾ of a second or
-/// 750 ms.
+/// 若已启用尺寸提示浮层，该配置控制浮层在屏幕上显示多久后隐藏。默认值为四分之三秒，
+/// 即 750 毫秒。
 ///
-/// The duration is specified as a series of numbers followed by time units.
-/// Whitespace is allowed between numbers and units. Each number and unit will
-/// be added together to form the total duration.
+/// 时长写作一串数字加时间单位的组合，数字与单位之间允许有空白。各个数字与单位会
+/// 相加得到总时长。
 ///
-/// The allowed time units are as follows:
+/// 允许的时间单位如下：
 ///
-///   * `y` - 365 SI days, or 8760 hours, or 31536000 seconds. No adjustments
-///     are made for leap years or leap seconds.
-///   * `d` - one SI day, or 86400 seconds.
-///   * `h` - one hour, or 3600 seconds.
-///   * `m` - one minute, or 60 seconds.
-///   * `s` - one second.
-///   * `ms` - one millisecond, or 0.001 second.
-///   * `us` or `µs` - one microsecond, or 0.000001 second.
-///   * `ns` - one nanosecond, or 0.000000001 second.
+///   * `y` - 365 个 SI 日，即 8760 小时，即 31536000 秒。不对闰年或闰秒作任何调整。
+///   * `d` - 一个 SI 日，即 86400 秒。
+///   * `h` - 一小时，即 3600 秒。
+///   * `m` - 一分钟，即 60 秒。
+///   * `s` - 一秒。
+///   * `ms` - 一毫秒，即 0.001 秒。
+///   * `us` 或 `µs` - 一微秒，即 0.000001 秒。
+///   * `ns` - 一纳秒，即 0.000000001 秒。
 ///
-/// Examples:
+/// 示例：
 ///   * `1h30m`
 ///   * `45s`
 ///
-/// Units can be repeated and will be added together. This means that
-/// `1h1h` is equivalent to `2h`. This is confusing and should be avoided.
-/// A future update may disallow this.
+/// 单位可以重复出现并相加，这意味着 `1h1h` 等价于 `2h`。该写法容易造成困惑，应予
+/// 避免，后续更新可能不再允许。
 ///
-/// The maximum value is `584y 49w 23h 34m 33s 709ms 551µs 615ns`. Any
-/// value larger than this will be clamped to the maximum value.
+/// 最大值为 `584y 49w 23h 34m 33s 709ms 551µs 615ns`，超过该值会被钳制到最大值。
 ///
-/// Available since 1.0.0
+/// 自 1.0.0 起可用
 @"resize-overlay-duration": Duration = .{ .duration = 750 * std.time.ns_per_ms },
 
-/// If true, when there are multiple split panes, the mouse selects the pane
-/// that is focused. This only applies to the currently focused window; e.g.
-/// mousing over a split in an unfocused window will not focus that split
-/// and bring the window to front.
+/// 若为 true，在存在多个分屏窗格时，鼠标所在的窗格即为聚焦窗格。该配置只作用于当前
+/// 聚焦的窗口，例如把鼠标移到未聚焦窗口中的某个分屏上，并不会聚焦该分屏，也不会把
+/// 窗口置于前台。
 ///
-/// Default is false.
+/// 默认值为 false。
 @"focus-follows-mouse": bool = false,
 
-/// Whether to allow programs running in the terminal to read/write to the
-/// system clipboard (OSC 52, for googling). The default is to allow clipboard
-/// reading after prompting the user and allow writing unconditionally.
+/// 是否允许终端中运行的程序读写系统剪贴板（便于检索：OSC 52）。默认行为是在询问
+/// 用户后允许读取剪贴板，并无条件允许写入。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///   * `ask`
 ///   * `allow`
 ///   * `deny`
-///
 @"clipboard-read": ClipboardAccess = .ask,
 @"clipboard-write": ClipboardAccess = .allow,
 
-/// Trims trailing whitespace on data that is copied to the clipboard. This does
-/// not affect data sent to the clipboard via `clipboard-write`. This only
-/// applies to trailing whitespace on lines that have other characters.
-/// Completely blank lines always have their whitespace trimmed.
+/// 去除复制到剪贴板的数据中的尾随空白。该配置不影响通过 `clipboard-write` 送入剪贴板
+/// 的数据，且只作用于含有其他字符的行的尾随空白。完全空白的行始终会被去除空白。
 @"clipboard-trim-trailing-spaces": bool = true,
 
-/// Require confirmation before pasting text that appears unsafe. This helps
-/// prevent a "copy/paste attack" where a user may accidentally execute unsafe
-/// commands by pasting text with newlines.
+/// 在粘贴看起来不安全的文本前要求确认。这有助于防范“复制粘贴攻击”——用户可能因粘贴
+/// 含换行的文本而意外执行了不安全的命令。
 @"clipboard-paste-protection": bool = true,
 
-/// If true, bracketed pastes will be considered safe. By default, bracketed
-/// pastes are considered safe. "Bracketed" pastes are pastes while the running
-/// program has bracketed paste mode enabled (a setting set by the running
-/// program, not the terminal emulator).
+/// 若为 true，括号粘贴被视为安全。默认情况下括号粘贴即被视为安全。“括号”粘贴指在
+/// 运行中的程序启用了括号粘贴模式时进行的粘贴（该模式由运行中的程序设置，而非终端
+/// 模拟器）。
 @"clipboard-paste-bracketed-safe": bool = true,
 
-/// Enables or disabled title reporting (CSI 21 t). This escape sequence
-/// allows the running program to query the terminal title. This is a common
-/// security issue and is disabled by default.
+/// 启用或禁用标题上报（CSI 21 t）。该转义序列允许运行中的程序查询终端标题。这是一个
+/// 常见的安全问题，因此默认禁用。
 ///
-/// Warning: This can expose sensitive information at best and enable
-/// arbitrary code execution at worst (with a maliciously crafted title
-/// and a minor amount of user interaction).
+/// 警告：该功能轻则泄露敏感信息，重则可导致任意代码执行（配合精心构造的恶意标题以及
+/// 少量用户交互）。
 ///
-/// Available since: 1.0.1
+/// 自 1.0.1 起可用。
 @"title-report": bool = false,
 
-/// The total amount of bytes that can be used for image data (e.g. the Kitty
-/// image protocol) per terminal screen. The maximum value is 4,294,967,295
-/// (4GiB). The default is 320MB. If this is set to zero, then all image
-/// protocols will be disabled.
+/// 每个终端屏幕可用于图像数据（例如 Kitty 图像协议）的总字节数。最大值为
+/// 4,294,967,295（4GiB），默认值为 320MB。若设为零，则所有图像协议都会被禁用。
 ///
-/// This value is separate for primary and alternate screens so the effective
-/// limit per surface is double.
+/// 主屏幕与备用屏幕各自独立计算该值，因此每个界面的实际上限是该值的两倍。
 @"image-storage-limit": u32 = 320 * 1000 * 1000,
 
-/// Whether to automatically copy selected text to the clipboard. `true`
-/// will prefer to copy to the selection clipboard, otherwise it will copy to
-/// the system clipboard.
+/// 是否自动把选中文本复制到剪贴板。设为 `true` 时优先复制到选区剪贴板，否则复制到
+/// 系统剪贴板。
 ///
-/// The value `clipboard` will always copy text to the selection clipboard
-/// as well as the system clipboard.
+/// 设为 `clipboard` 时，文本会同时复制到选区剪贴板和系统剪贴板。
 ///
-/// Middle-click primary paste (see `middle-click-action`) is enabled by
-/// default even if this is `false`. The clipboard it pastes from follows
-/// this setting: with `true` (or `false`) it reads from the selection
-/// clipboard (falling back to the system clipboard on platforms without a
-/// selection clipboard); with `clipboard` it reads from the system
-/// clipboard.
+/// 即使该项为 `false`，中键主选区粘贴（参见 `middle-click-action`）默认仍然启用。
+/// 其读取的剪贴板遵循该设置：取值为 `true`（或 `false`）时读取选区剪贴板（在没有
+/// 选区剪贴板的平台上回退到系统剪贴板）；取值为 `clipboard` 时读取系统剪贴板。
 ///
-/// The default value is true on Linux and macOS.
+/// 在 Linux 和 macOS 上默认值为 true。
 @"copy-on-select": CopyOnSelect = switch (builtin.os.tag) {
     .linux => .true,
     .macos => .true,
     else => .false,
 },
 
-/// The action to take when the user right-clicks on the terminal surface.
+/// 用户在终端界面上点按右键时执行的动作。
 ///
-/// Valid values:
-///   * `context-menu` - Show the context menu.
-///   * `paste` - Paste the contents of the clipboard.
-///   * `copy` - Copy the selected text to the clipboard.
-///   * `copy-or-paste` - If there is a selection, copy the selected text to
-///      the clipboard; otherwise, paste the contents of the clipboard.
-///   * `ignore` - Do nothing, ignore the right-click.
+/// 有效值：
+///   * `context-menu` - 显示快捷菜单。
+///   * `paste` - 粘贴剪贴板内容。
+///   * `copy` - 把选中文本复制到剪贴板。
+///   * `copy-or-paste` - 若存在选区，则把选中文本复制到剪贴板；否则粘贴剪贴板内容。
+///   * `ignore` - 什么也不做，忽略右键点按。
 ///
-/// The default value is `context-menu`.
+/// 默认值为 `context-menu`。
 @"right-click-action": RightClickAction = .@"context-menu",
 
-/// The action to take when the user middle-clicks on the terminal surface.
+/// 用户在终端界面上点按中键时执行的动作。
 ///
-/// Valid values:
-///   * `primary-paste` - Paste from the selection (or system) clipboard per
-///      `copy-on-select`.
-///   * `ignore` - Do nothing, ignore the middle click.
+/// 有效值：
+///   * `primary-paste` - 按 `copy-on-select` 的设定，从选区剪贴板（或系统剪贴板）
+///      粘贴。
+///   * `ignore` - 什么也不做，忽略中键点按。
 ///
-/// The default value is `primary-paste`.
+/// 默认值为 `primary-paste`。
 @"middle-click-action": MiddleClickAction = .@"primary-paste",
 
-/// The time in milliseconds between clicks to consider a click a repeat
-/// (double, triple, etc.) or an entirely new single click. A value of zero will
-/// use a platform-specific default. The default on macOS is determined by the
-/// OS settings. On every other platform it is 500ms.
+/// 两次点按之间的毫秒数阈值，用于判定后一次点按属于重复点按（双击、三击等）还是一次
+/// 全新的单击。取值为零时使用平台特定的默认值。macOS 上的默认值由系统设置决定，其他
+/// 平台上为 500 毫秒。
 @"click-repeat-interval": u32 = 0,
 
-/// Additional configuration files to read. This configuration can be repeated
-/// to read multiple configuration files. Configuration files themselves can
-/// load more configuration files. Paths are relative to the file containing the
-/// `config-file` directive. For command-line arguments, paths are relative to
-/// the current working directory.
+/// 要读取的额外配置文件。该配置可重复多次以读取多个配置文件，配置文件本身也可以再
+/// 加载更多配置文件。路径相对于包含该 `config-file` 指令的文件；若通过命令行参数
+/// 指定，则路径相对于当前工作目录。
 ///
-/// Prepend a ? character to the file path to suppress errors if the file does
-/// not exist. If you want to include a file that begins with a literal ?
-/// character, surround the file path in double quotes (").
+/// 在文件路径前加上 ? 字符，可在文件不存在时不报错。若要引入以字面量 ? 开头的文件，
+/// 请把文件路径用双引号（"）括起来。
 ///
-/// Cycles are not allowed. If a cycle is detected, an error will be logged and
-/// the configuration file will be ignored.
+/// 不允许出现循环引用。若检测到循环，会记录一条错误并忽略该配置文件。
 ///
-/// Configuration files are loaded after the configuration they're defined
-/// within in the order they're defined. **THIS IS A VERY SUBTLE BUT IMPORTANT
-/// POINT.** To put it another way: configuration files do not take effect
-/// until after the entire configuration is loaded. For example, in the
-/// configuration below:
+/// 配置文件在其定义所在的配置之后按定义顺序加载。**这一点非常微妙但十分重要。**
+/// 换句话说：配置文件要到整份配置加载完毕之后才会生效。例如下面这份配置：
 ///
 /// ```
 /// config-file = "foo"
 /// a = 1
 /// ```
 ///
-/// If "foo" contains `a = 2`, the final value of `a` will be 2, because
-/// `foo` is loaded after the configuration file that configures the
-/// nested `config-file` value.
+/// 若 "foo" 中包含 `a = 2`，则 `a` 的最终值为 2，因为 `foo` 在配置了嵌套
+/// `config-file` 值的那份配置文件之后加载。
 @"config-file": RepeatablePath = .{},
 
-/// When this is true, the default configuration file paths will be loaded.
-/// The default configuration file paths are currently only the XDG
-/// config path ($XDG_CONFIG_HOME/ghostty/config.ghostty).
+/// 该项为 true 时会加载默认的配置文件路径。目前默认配置文件路径只有 XDG 配置路径
+/// （$XDG_CONFIG_HOME/ghostty/config.ghostty）。
 ///
-/// If this is false, the default configuration paths will not be loaded.
-/// This is targeted directly at using Ghostty from the CLI in a way
-/// that minimizes external effects.
+/// 该项为 false 时不会加载默认配置路径。该设计直接面向从命令行使用 Ghostty 且希望
+/// 把外部影响降到最低的场景。
 ///
-/// This is a CLI-only configuration. Setting this in a configuration file
-/// will have no effect. It is not an error, but it will not do anything.
-/// This configuration can only be set via CLI arguments.
+/// 这是一个仅限命令行的配置。在配置文件中设置该项不会有任何效果——不算错误，但也不会
+/// 起作用。该配置只能通过命令行参数设置。
 @"config-default-files": bool = true,
 
-/// Confirms that a surface should be closed before closing it.
+/// 关闭界面前先行确认。
 ///
-/// This defaults to `true`. If set to `false`, surfaces will close without
-/// any confirmation. This can also be set to `always`, which will always
-/// confirm closing a surface, even if shell integration says a process isn't
-/// running.
+/// 默认值为 `true`。若设为 `false`，界面会直接关闭而不作任何确认。该项还可设为
+/// `always`，此时无论 shell 集成是否报告有进程在运行，关闭界面时都会要求确认。
 @"confirm-close-surface": ConfirmCloseSurface = .true,
 
-/// Whether or not to quit after the last surface is closed.
+/// 最后一个界面关闭后是否退出应用。
 ///
-/// This defaults to `false` on macOS since that is standard behavior for
-/// a macOS application. On Linux, this defaults to `true` since that is
-/// generally expected behavior.
+/// 在 macOS 上默认值为 `false`，因为这是 macOS 应用的标准行为。在 Linux 上默认值为
+/// `true`，因为这通常更符合预期。
 ///
-/// On Linux, if this is `true`, Ghostty can delay quitting fully until a
-/// configurable amount of time has passed after the last window is closed.
-/// See the documentation of `quit-after-last-window-closed-delay`.
+/// 在 Linux 上，若该项为 `true`，Ghostty 可以在最后一个窗口关闭后延迟一段可配置的
+/// 时间再完全退出。参见 `quit-after-last-window-closed-delay` 的说明。
 @"quit-after-last-window-closed": bool = builtin.os.tag == .linux,
 
-/// Controls how long Ghostty will stay running after the last open surface has
-/// been closed. This only has an effect if `quit-after-last-window-closed` is
-/// also set to `true`.
+/// 控制最后一个打开的界面关闭后 Ghostty 还会继续运行多久。仅当
+/// `quit-after-last-window-closed` 也设为 `true` 时才有效。
 ///
-/// The minimum value for this configuration is `1s`. Any values lower than
-/// this will be clamped to `1s`.
+/// 该配置的最小值为 `1s`，低于该值会被钳制到 `1s`。
 ///
-/// The duration is specified as a series of numbers followed by time units.
-/// Whitespace is allowed between numbers and units. Each number and unit will
-/// be added together to form the total duration.
+/// 时长写作一串数字加时间单位的组合，数字与单位之间允许有空白。各个数字与单位会
+/// 相加得到总时长。
 ///
-/// The allowed time units are as follows:
+/// 允许的时间单位如下：
 ///
-///   * `y` - 365 SI days, or 8760 hours, or 31536000 seconds. No adjustments
-///     are made for leap years or leap seconds.
-///   * `d` - one SI day, or 86400 seconds.
-///   * `h` - one hour, or 3600 seconds.
-///   * `m` - one minute, or 60 seconds.
-///   * `s` - one second.
-///   * `ms` - one millisecond, or 0.001 second.
-///   * `us` or `µs` - one microsecond, or 0.000001 second.
-///   * `ns` - one nanosecond, or 0.000000001 second.
+///   * `y` - 365 个 SI 日，即 8760 小时，即 31536000 秒。不对闰年或闰秒作任何调整。
+///   * `d` - 一个 SI 日，即 86400 秒。
+///   * `h` - 一小时，即 3600 秒。
+///   * `m` - 一分钟，即 60 秒。
+///   * `s` - 一秒。
+///   * `ms` - 一毫秒，即 0.001 秒。
+///   * `us` 或 `µs` - 一微秒，即 0.000001 秒。
+///   * `ns` - 一纳秒，即 0.000000001 秒。
 ///
-/// Examples:
+/// 示例：
 ///   * `1h30m`
 ///   * `45s`
 ///
-/// Units can be repeated and will be added together. This means that
-/// `1h1h` is equivalent to `2h`. This is confusing and should be avoided.
-/// A future update may disallow this.
+/// 单位可以重复出现并相加，这意味着 `1h1h` 等价于 `2h`。该写法容易造成困惑，应予
+/// 避免，后续更新可能不再允许。
 ///
-/// The maximum value is `584y 49w 23h 34m 33s 709ms 551µs 615ns`. Any
-/// value larger than this will be clamped to the maximum value.
+/// 最大值为 `584y 49w 23h 34m 33s 709ms 551µs 615ns`，超过该值会被钳制到最大值。
 ///
-/// By default `quit-after-last-window-closed-delay` is unset and
-/// Ghostty will quit immediately after the last window is closed if
-/// `quit-after-last-window-closed` is `true`.
+/// 默认情况下 `quit-after-last-window-closed-delay` 未设置，若
+/// `quit-after-last-window-closed` 为 `true`，Ghostty 会在最后一个窗口关闭后立即
+/// 退出。
 ///
-/// Only implemented on Linux.
+/// 仅在 Linux 上实现。
 @"quit-after-last-window-closed-delay": ?Duration = null,
 
-/// This controls whether an initial window is created when Ghostty
-/// is run. Note that if `quit-after-last-window-closed` is `true` and
-/// `quit-after-last-window-closed-delay` is set, setting `initial-window` to
-/// `false` will mean that Ghostty will quit after the configured delay if no
-/// window is ever created. Only implemented on Linux and macOS.
+/// 控制运行 Ghostty 时是否创建初始窗口。注意，若 `quit-after-last-window-closed` 为
+/// `true` 且已设置 `quit-after-last-window-closed-delay`，则把 `initial-window` 设为
+/// `false` 意味着：若始终没有创建任何窗口，Ghostty 会在所配置的延迟后退出。仅在
+/// Linux 和 macOS 上实现。
 @"initial-window": bool = true,
 
-/// The duration that undo operations remain available. After this
-/// time, the operation will be removed from the undo stack and
-/// cannot be undone.
+/// 撤销操作保持可用的时长。超过该时长后，该操作会从撤销栈中移除，无法再撤销。
 ///
-/// The default value is 5 seconds.
+/// 默认值为 5 秒。
 ///
-/// This timeout applies per operation, meaning that if you perform
-/// multiple operations, each operation will have its own timeout.
-/// New operations do not reset the timeout of previous operations.
+/// 该超时按操作分别计算，即执行多个操作时，每个操作各有自己的超时。新操作不会重置
+/// 此前操作的超时。
 ///
-/// A timeout of zero will effectively disable undo operations. It is
-/// not possible to set an infinite timeout, but you can set a very
-/// large timeout to effectively disable the timeout (on the order of years).
-/// This is highly discouraged, as it will cause the undo stack to grow
-/// indefinitely, memory usage to grow unbounded, and terminal sessions
-/// to never actually quit.
+/// 把超时设为零实际上会禁用撤销操作。无法设置无限超时，但可以设置一个很大的超时值
+/// （年这一量级）来实际上取消超时。强烈不建议这样做，因为这会使撤销栈无限增长、内存
+/// 占用无上限地增加，并导致终端会话永远无法真正退出。
 ///
-/// The duration is specified as a series of numbers followed by time units.
-/// Whitespace is allowed between numbers and units. Each number and unit will
-/// be added together to form the total duration.
+/// 时长写作一串数字加时间单位的组合，数字与单位之间允许有空白。各个数字与单位会
+/// 相加得到总时长。
 ///
-/// The allowed time units are as follows:
+/// 允许的时间单位如下：
 ///
-///   * `y` - 365 SI days, or 8760 hours, or 31536000 seconds. No adjustments
-///     are made for leap years or leap seconds.
-///   * `d` - one SI day, or 86400 seconds.
-///   * `h` - one hour, or 3600 seconds.
-///   * `m` - one minute, or 60 seconds.
-///   * `s` - one second.
-///   * `ms` - one millisecond, or 0.001 second.
-///   * `us` or `µs` - one microsecond, or 0.000001 second.
-///   * `ns` - one nanosecond, or 0.000000001 second.
+///   * `y` - 365 个 SI 日，即 8760 小时，即 31536000 秒。不对闰年或闰秒作任何调整。
+///   * `d` - 一个 SI 日，即 86400 秒。
+///   * `h` - 一小时，即 3600 秒。
+///   * `m` - 一分钟，即 60 秒。
+///   * `s` - 一秒。
+///   * `ms` - 一毫秒，即 0.001 秒。
+///   * `us` 或 `µs` - 一微秒，即 0.000001 秒。
+///   * `ns` - 一纳秒，即 0.000000001 秒。
 ///
-/// Examples:
+/// 示例：
 ///   * `1h30m`
 ///   * `45s`
 ///
-/// Units can be repeated and will be added together. This means that
-/// `1h1h` is equivalent to `2h`. This is confusing and should be avoided.
-/// A future update may disallow this.
+/// 单位可以重复出现并相加，这意味着 `1h1h` 等价于 `2h`。该写法容易造成困惑，应予
+/// 避免，后续更新可能不再允许。
 ///
-/// This configuration is only supported on macOS. Linux doesn't
-/// support undo operations at all so this configuration has no
-/// effect.
+/// 该配置仅在 macOS 上受支持。Linux 完全不支持撤销操作，因此该配置无效。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"undo-timeout": Duration = .{ .duration = 5 * std.time.ns_per_s },
 
-/// The position of the "quick" terminal window. To learn more about the
-/// quick terminal, see the documentation for the `toggle_quick_terminal`
-/// binding action.
+/// “快速”终端窗口的位置。要了解快速终端的更多信息，参见 `toggle_quick_terminal`
+/// 绑定动作的说明。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * `top` - Terminal appears at the top of the screen.
-///   * `bottom` - Terminal appears at the bottom of the screen.
-///   * `left` - Terminal appears at the left of the screen.
-///   * `right` - Terminal appears at the right of the screen.
-///   * `center` - Terminal appears at the center of the screen.
+///   * `top` - 终端出现在屏幕顶部。
+///   * `bottom` - 终端出现在屏幕底部。
+///   * `left` - 终端出现在屏幕左侧。
+///   * `right` - 终端出现在屏幕右侧。
+///   * `center` - 终端出现在屏幕中央。
 ///
-/// On macOS, changing this configuration requires restarting Ghostty
-/// completely.
+/// 在 macOS 上，更改该配置需要完全重启 Ghostty。
 ///
-/// Note: There is no default keybind for toggling the quick terminal.
-/// To enable this feature, bind the `toggle_quick_terminal` action to a key.
+/// 注意：切换快速终端没有默认快捷键。要启用该功能，请把 `toggle_quick_terminal`
+/// 动作绑定到某个按键。
 @"quick-terminal-position": QuickTerminalPosition = .top,
 
-/// The size of the quick terminal.
+/// 快速终端的尺寸。
 ///
-/// The size can be specified either as a percentage of the screen dimensions
-/// (height/width), or as an absolute size in pixels. Percentage values are
-/// suffixed with `%` (e.g. `20%`) while pixel values are suffixed with `px`
-/// (e.g. `300px`). A bare value without a suffix is a config error.
+/// 尺寸既可以写成屏幕尺寸（高度/宽度）的百分比，也可以写成以像素为单位的绝对值。
+/// 百分比值以 `%` 结尾（例如 `20%`），像素值以 `px` 结尾（例如 `300px`）。不带后缀
+/// 的裸数值属于配置错误。
 ///
-/// When only one size is specified, the size parameter affects the size of
-/// the quick terminal on its *primary axis*, which depends on its position:
-/// height for quick terminals placed on the top or bottom, and width for left
-/// or right. The primary axis of a centered quick terminal depends on the
-/// monitor's orientation: height when on a landscape monitor, and width when
-/// on a portrait monitor.
+/// 只指定一个尺寸时，该参数作用于快速终端的 *主轴*，主轴由其位置决定：置于顶部或底部
+/// 时主轴为高度，置于左侧或右侧时为宽度。居中放置的快速终端，其主轴取决于显示器方向：
+/// 横向显示器上为高度，纵向显示器上为宽度。
 ///
-/// The *secondary axis* would be maximized for non-center positioned
-/// quick terminals unless another size parameter is specified, separated
-/// from the first by a comma (`,`). Percentage and pixel sizes can be mixed
-/// together: for instance, a size of `50%,500px` for a top-positioned quick
-/// terminal would be half a screen tall, and 500 pixels wide.
+/// 对于非居中放置的快速终端，除非用逗号（`,`）分隔再指定第二个尺寸参数，否则 *次轴*
+/// 会取最大值。百分比与像素尺寸可以混用：例如置于顶部的快速终端设为 `50%,500px`，
+/// 则高度为屏幕的一半，宽度为 500 像素。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"quick-terminal-size": QuickTerminalSize = .{},
 
-/// The layer of the quick terminal window. The higher the layer,
-/// the more windows the quick terminal may conceal.
+/// 快速终端窗口所处的层级。层级越高，快速终端可能遮挡的窗口越多。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///  * `overlay`
 ///
-///    The quick terminal appears in front of all windows.
+///    快速终端显示在所有窗口之前。
 ///
-///  * `top` (default)
+///  * `top`（默认值）
 ///
-///    The quick terminal appears in front of normal windows but behind
-///    fullscreen overlays like lock screens.
+///    快速终端显示在普通窗口之前，但位于锁屏等全屏浮层之后。
 ///
 ///  * `bottom`
 ///
-///    The quick terminal appears behind normal windows but in front of
-///    wallpapers and other windows in the background layer.
+///    快速终端显示在普通窗口之后，但位于壁纸及背景层其他窗口之前。
 ///
 ///  * `background`
 ///
-///    The quick terminal appears behind all windows.
+///    快速终端显示在所有窗口之后。
 ///
-/// GTK Wayland only.
+/// 仅限 GTK Wayland。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"gtk-quick-terminal-layer": QuickTerminalLayer = .top,
-/// The namespace for the quick terminal window.
+/// 快速终端窗口的命名空间。
 ///
-/// This is an identifier that is used by the Wayland compositor and/or
-/// scripts to determine the type of layer surfaces and to possibly apply
-/// unique effects.
+/// 这是一个标识符，供 Wayland 合成器和/或脚本用于判定层表面（layer surface）的类型，
+/// 并可据此施加特定效果。
 ///
-/// GTK Wayland only.
+/// 仅限 GTK Wayland。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"gtk-quick-terminal-namespace": [:0]const u8 = "ghostty-quick-terminal",
 
-/// The screen where the quick terminal should show up.
+/// 快速终端应出现在哪个屏幕上。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///  * `main` - The screen that the operating system recommends as the main
-///    screen. On macOS, this is the screen that is currently receiving
-///    keyboard input. This screen is defined by the operating system and
-///    not chosen by Ghostty.
+///  * `main` - 操作系统推荐作为主屏幕的那个屏幕。在 macOS 上即当前接收键盘输入的
+///    屏幕。该屏幕由操作系统定义，而非由 Ghostty 选择。
 ///
-///  * `mouse` - The screen that the mouse is currently hovered over.
+///  * `mouse` - 鼠标当前悬停所在的屏幕。
 ///
-///  * `macos-menu-bar` - The screen that contains the macOS menu bar as
-///    set in the display settings on macOS. This is a bit confusing because
-///    every screen on macOS has a menu bar, but this is the screen that
-///    contains the primary menu bar.
+///  * `macos-menu-bar` - 在 macOS 显示设置中包含菜单栏的那个屏幕。这一点略易混淆，
+///    因为 macOS 上每个屏幕都有菜单栏，但此处指的是包含主菜单栏的那个屏幕。
 ///
-/// The default value is `main` because this is the recommended screen
-/// by the operating system.
+/// 默认值为 `main`，因为这是操作系统推荐的屏幕。
 ///
-/// On macOS, `macos-menu-bar` uses the screen containing the menu bar.
-/// On Linux/Wayland, `macos-menu-bar` is treated as equivalent to `main`.
+/// 在 macOS 上，`macos-menu-bar` 使用包含菜单栏的屏幕。在 Linux/Wayland 上，
+/// `macos-menu-bar` 等同于 `main`。
 ///
-/// Note: On Linux, there is no universal concept of a "primary" monitor.
-/// Ghostty uses the compositor-reported primary output when available and
-/// falls back to the first monitor reported by GDK if no primary output can
-/// be resolved.
+/// 注意：在 Linux 上并不存在通用的“主”显示器概念。Ghostty 会优先使用合成器上报的
+/// 主输出，若无法解析出主输出，则回退到 GDK 上报的第一个显示器。
 @"quick-terminal-screen": QuickTerminalScreen = .main,
 
-/// Duration (in seconds) of the quick terminal enter and exit animation.
-/// Set it to 0 to disable animation completely. This can be changed at
-/// runtime.
+/// 快速终端进入与退出动画的时长（以秒为单位）。设为 0 可完全禁用动画。该项可在运行时
+/// 更改。
 ///
-/// Only implemented on macOS.
+/// 仅在 macOS 上实现。
 @"quick-terminal-animation-duration": f64 = 0.2,
 
-/// Automatically hide the quick terminal when focus shifts to another window.
-/// Set it to false for the quick terminal to remain open even when it loses focus.
+/// 当焦点转移到其他窗口时自动隐藏快速终端。设为 false 可让快速终端在失去焦点后仍保持
+/// 打开。
 ///
-/// Defaults to true on macOS and on false on Linux/BSD. This is because global
-/// shortcuts on Linux require system configuration and are considerably less
-/// accessible than on macOS, meaning that it is more preferable to keep the
-/// quick terminal open until the user has completed their task.
-/// This default may change in the future.
+/// 在 macOS 上默认为 true，在 Linux/BSD 上默认为 false。这是因为 Linux 上的全局快捷键
+/// 需要系统层面的配置，可及性远不如 macOS，因此更倾向于让快速终端保持打开直到用户完成
+/// 任务。该默认值未来可能变化。
 @"quick-terminal-autohide": bool = switch (builtin.os.tag) {
     .linux => false,
     .macos => true,
     else => false,
 },
 
-/// This configuration option determines the behavior of the quick terminal
-/// when switching between macOS spaces. macOS spaces are virtual desktops
-/// that can be manually created or are automatically created when an
-/// application is in full-screen mode.
+/// 该配置决定在 macOS 各个 Space 之间切换时快速终端的行为。macOS 的 Space 是虚拟桌面，
+/// 可手动创建，也会在应用进入全屏模式时自动创建。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///  * `move` - When switching to another space, the quick terminal will
-///    also moved to the current space.
+///  * `move` - 切换到其他 Space 时，快速终端也一并移动到当前 Space。
 ///
-///  * `remain` - The quick terminal will stay only in the space where it
-///    was originally opened and will not follow when switching to another
-///    space.
+///  * `remain` - 快速终端只停留在最初打开它的那个 Space 中，切换到其他 Space 时不会
+///    跟随。
 ///
-/// The default value is `move`.
+/// 默认值为 `move`。
 ///
-/// Only implemented on macOS.
-/// On Linux the behavior is always equivalent to `move`.
+/// 仅在 macOS 上实现。在 Linux 上其行为始终等同于 `move`。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"quick-terminal-space-behavior": QuickTerminalSpaceBehavior = .move,
 
-/// Determines under which circumstances that the quick terminal should receive
-/// keyboard input. See the corresponding [Wayland documentation](https://wayland.app/protocols/wlr-layer-shell-unstable-v1#zwlr_layer_surface_v1:enum:keyboard_interactivity)
-/// for a more detailed explanation of the behavior of each option.
+/// 决定快速终端在何种情形下接收键盘输入。各选项行为的详细说明参见对应的
+/// [Wayland 文档](https://wayland.app/protocols/wlr-layer-shell-unstable-v1#zwlr_layer_surface_v1:enum:keyboard_interactivity)。
 ///
 /// > [!NOTE]
-/// > The exact behavior of each option may differ significantly across
-/// > compositors -- experiment with them on your system to find one that
-/// > suits your liking!
+/// > 各选项的具体行为在不同合成器上可能差异显著——请在自己的系统上实测，找到合适的
+/// > 取值。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///  * `none`
 ///
-///    The quick terminal will not receive any keyboard input.
+///    快速终端不接收任何键盘输入。
 ///
-///  * `on-demand` (default)
+///  * `on-demand`（默认值）
 ///
-///    The quick terminal would only receive keyboard input when it is focused.
+///    仅在快速终端聚焦时接收键盘输入。
 ///
 ///  * `exclusive`
 ///
-///    The quick terminal will always receive keyboard input, even when another
-///    window is currently focused.
+///    快速终端始终接收键盘输入，即使当前聚焦的是其他窗口。
 ///
-/// Only has an effect on Linux Wayland.
-/// On macOS the behavior is always equivalent to `on-demand`.
+/// 仅在 Linux Wayland 上有效。在 macOS 上其行为始终等同于 `on-demand`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"quick-terminal-keyboard-interactivity": QuickTerminalKeyboardInteractivity = .@"on-demand",
 
-/// Whether to enable shell integration auto-injection or not. Shell integration
-/// greatly enhances the terminal experience by enabling a number of features:
+/// 是否启用 shell 集成的自动注入。shell 集成通过下列特性大幅提升终端使用体验：
 ///
-///   * Working directory reporting so new tabs, splits inherit the
-///     previous terminal's working directory.
+///   * 上报工作目录，使新建标签页、分屏能继承前一个终端的工作目录。
 ///
-///   * Prompt marking that enables the "jump_to_prompt" keybinding.
+///   * 标记提示符，使 "jump_to_prompt" 快捷键可用。
 ///
-///   * If you're sitting at a prompt, closing a terminal will not ask
-///     for confirmation.
+///   * 停留在提示符处时，关闭终端不会再要求确认。
 ///
-///   * Resizing the window with a complex prompt usually paints much
-///     better.
+///   * 使用复杂提示符时调整窗口大小，重绘效果通常好得多。
 ///
-/// Allowable values are:
+/// 允许的取值为：
 ///
-///   * `none` - Do not do any automatic injection. You can still manually
-///     configure your shell to enable the integration.
+///   * `none` - 不做任何自动注入。仍可手动配置 shell 来启用集成。
 ///
-///   * `detect` - Detect the shell based on the filename.
+///   * `detect` - 根据文件名检测所用 shell。
 ///
-///   * `bash`, `elvish`, `fish`, `nushell`, `zsh` - Use this specific shell injection scheme.
+///   * `bash`、`elvish`、`fish`、`nushell`、`zsh` - 使用指定 shell 的注入方案。
 ///
-/// The default value is `detect`.
+/// 默认值为 `detect`。
 @"shell-integration": ShellIntegration = .detect,
 
-/// Shell integration features to enable. These require our shell integration
-/// to be loaded, either automatically via shell-integration or manually.
+/// 要启用的 shell 集成特性。这些特性要求已加载 Ghostty 的 shell 集成，可通过
+/// shell-integration 自动加载，也可手动加载。
 ///
-/// The format of this is a list of features to enable separated by commas. If
-/// you prefix a feature with `no-` then it is disabled. If you omit a feature,
-/// its default value is used, so you must explicitly disable features you don't
-/// want. You can also use `true` or `false` to turn all features on or off.
+/// 格式为以逗号分隔的待启用特性列表。在特性前加 `no-` 前缀表示禁用该特性。省略的特性
+/// 采用其默认值，因此不需要的特性必须显式禁用。也可以用 `true` 或 `false` 一次性
+/// 开启或关闭全部特性。
 ///
-/// Example: `cursor`, `no-cursor`, `sudo`, `no-sudo`, `title`, `no-title`
+/// 示例：`cursor`、`no-cursor`、`sudo`、`no-sudo`、`title`、`no-title`
 ///
-/// Available features:
+/// 可用特性：
 ///
-///   * `cursor` - Set the cursor to a bar at the prompt.
+///   * `cursor` - 在提示符处把光标设为竖线。
 ///
-///   * `sudo` - Set sudo wrapper to preserve terminfo.
+///   * `sudo` - 设置 sudo 包装器以保留 terminfo。
 ///
-///   * `title` - Set the window title via shell integration.
+///   * `title` - 通过 shell 集成设置窗口标题。
 ///
-///   * `ssh-env` - Enable SSH environment variable compatibility. Automatically
-///     converts TERM from `xterm-ghostty` to `xterm-256color` when connecting to
-///     remote hosts and propagates COLORTERM, TERM_PROGRAM, and TERM_PROGRAM_VERSION.
-///     Whether or not these variables will be accepted by the remote host(s) will
-///     depend on whether or not the variables are allowed in their sshd_config.
-///     (Available since: 1.2.0)
+///   * `ssh-env` - 启用 SSH 环境变量兼容。连接远程主机时自动把 TERM 从
+///     `xterm-ghostty` 转换为 `xterm-256color`，并传递 COLORTERM、TERM_PROGRAM 和
+///     TERM_PROGRAM_VERSION。远程主机是否接受这些变量，取决于其 sshd_config 是否
+///     允许这些变量。
+///     （自 1.2.0 起可用）
 ///
-///   * `ssh-terminfo` - Enable automatic terminfo installation on remote hosts.
-///     Attempts to install Ghostty's terminfo entry using `infocmp` and `tic` when
-///     connecting to hosts that lack it. Requires `infocmp` to be available locally
-///     and `tic` to be available on remote hosts. Once terminfo is installed on a
-///     remote host, it will be automatically "cached" to avoid repeat installations.
-///     If desired, the `+ssh-cache` CLI action can be used to manage the installation
-///     cache manually using various arguments.
-///     (Available since: 1.2.0)
+///   * `ssh-terminfo` - 启用在远程主机上自动安装 terminfo。连接到缺少 Ghostty
+///     terminfo 条目的主机时，尝试用 `infocmp` 和 `tic` 安装该条目。要求本地有
+///     `infocmp`、远程主机上有 `tic`。terminfo 在某台远程主机上安装完成后会被自动
+///     “缓存”，以免重复安装。如有需要，可用 `+ssh-cache` 命令行动作并配合各种参数
+///     手动管理安装缓存。
+///     （自 1.2.0 起可用）
 ///
-///   * `path` - Add Ghostty's binary directory to PATH. This ensures the `ghostty`
-///     command is available in the shell even if shell init scripts reset PATH.
-///     This is particularly useful on macOS where PATH is often overridden by
-///     system scripts. The directory is only added if not already present.
+///   * `path` - 把 Ghostty 的可执行文件目录加入 PATH。即使 shell 初始化脚本重置了
+///     PATH，这也能确保 `ghostty` 命令在 shell 中可用。在 PATH 常被系统脚本覆盖的
+///     macOS 上尤其有用。仅在该目录尚未存在于 PATH 中时才会加入。
 ///
-/// SSH features work independently and can be combined for optimal experience:
-/// when both `ssh-env` and `ssh-terminfo` are enabled, Ghostty will install its
-/// terminfo on remote hosts and use `xterm-ghostty` as TERM, falling back to
-/// `xterm-256color` with environment variables if terminfo installation fails.
+/// 各 SSH 特性彼此独立，也可组合使用以获得最佳体验：同时启用 `ssh-env` 与
+/// `ssh-terminfo` 时，Ghostty 会在远程主机上安装自己的 terminfo 并使用
+/// `xterm-ghostty` 作为 TERM；若 terminfo 安装失败，则回退为 `xterm-256color`
+/// 并配合相应环境变量。
 @"shell-integration-features": ShellIntegrationFeatures = .{},
 
-/// Custom entries into the command palette.
+/// 命令面板中的自定义条目。
 ///
-/// Each entry requires the title, the corresponding action, and an optional
-/// description. Each field should be prefixed with the field name, a colon
-/// (`:`), and then the specified value. The syntax for actions is identical
-/// to the one for keybind actions. Whitespace in between fields is ignored.
+/// 每个条目需要标题、对应的动作，以及可选的描述。每个字段都应以字段名、冒号（`:`）
+/// 开头，随后是指定的值。动作的语法与快捷键动作完全相同。字段之间的空白会被忽略。
 ///
-/// If you need to embed commas or any other special characters in the values,
-/// enclose the value in double quotes and it will be interpreted as a Zig
-/// string literal. This is also useful for including whitespace at the
-/// beginning or the end of a value. See the
-/// [Zig documentation](https://ziglang.org/documentation/master/#Escape-Sequences)
-/// for more information on string literals. Note that multiline string literals
-/// are not supported.
+/// 若需要在值中嵌入逗号或其他特殊字符，请把该值用双引号括起来，它会被当作 Zig 字符串
+/// 字面量解析。若需要在值的开头或结尾包含空白，同样可以这样处理。关于字符串字面量的
+/// 更多信息，参见 [Zig 文档](https://ziglang.org/documentation/master/#Escape-Sequences)。
+/// 注意不支持多行字符串字面量。
 ///
-/// Double quotes can not be used around the field names.
+/// 字段名两侧不能使用双引号。
 ///
 /// ```ini
 /// command-palette-entry = title:Reset Font Style, action:csi:0m
@@ -2974,935 +2419,749 @@ keybind: Keybinds = .{},
 /// command-palette-entry = title:"Ghostty",description:"Add a little Ghostty to your terminal.",action:"text:\xf0\x9f\x91\xbb"
 /// ```
 ///
-/// There are some additional special values that can be specified for
-/// command-palette-entry:
+/// command-palette-entry 还可指定一些额外的特殊值：
 ///
-///   * `command-palette-entry=clear` will clear all command entries. Warning: this
-///     removes ALL entries up to this point, including the default
-///     entries. Available since: 1.4.0
+///   * `command-palette-entry=clear` 会清除所有命令条目。警告：这会移除在此之前的
+///     **全部** 条目，包括默认条目。自 1.4.0 起可用
 ///
-/// By default, the command palette is preloaded with most actions that might
-/// be useful in an interactive setting yet do not have easily accessible or
-/// memorizable shortcuts. The default entries can be restored by setting this
-/// setting to an empty value:
+/// 默认情况下，命令面板会预置大多数在交互场景中有用、但没有便捷或易记快捷键的动作。
+/// 把该项设为空值即可恢复默认条目：
 ///
 /// ```ini
 /// command-palette-entry =
 /// ```
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"command-palette-entry": RepeatableCommand = .{},
 
-/// Sets the reporting format for OSC sequences that request color information.
-/// Ghostty currently supports OSC 10 (foreground), OSC 11 (background), and
-/// OSC 4 (256 color palette) queries, and by default the reported values
-/// are scaled-up RGB values, where each component are 16 bits. This is how
-/// most terminals report these values. However, some legacy applications may
-/// require 8-bit, unscaled, components. We also support turning off reporting
-/// altogether. The components are lowercase hex values.
+/// 设置请求颜色信息的 OSC 序列的上报格式。Ghostty 目前支持 OSC 10（前景色）、
+/// OSC 11（背景色）和 OSC 4（256 色调色板）查询，默认上报的是放大后的 RGB 值，
+/// 每个分量占 16 位。多数终端都采用这种上报方式。不过某些旧程序可能需要 8 位、未放大
+/// 的分量。Ghostty 也支持完全关闭上报。各分量为小写十六进制值。
 ///
-/// Allowable values are:
+/// 允许的取值为：
 ///
-///   * `none` - OSC 4/10/11 queries receive no reply
+///   * `none` - OSC 4/10/11 查询不返回任何回复
 ///
-///   * `8-bit` - Color components are return unscaled, e.g. `rr/gg/bb`
+///   * `8-bit` - 颜色分量以未放大形式返回，例如 `rr/gg/bb`
 ///
-///   * `16-bit` - Color components are returned scaled, e.g. `rrrr/gggg/bbbb`
+///   * `16-bit` - 颜色分量以放大形式返回，例如 `rrrr/gggg/bbbb`
 ///
-/// The default value is `16-bit`.
+/// 默认值为 `16-bit`。
 @"osc-color-report-format": OSCColorReportFormat = .@"16-bit",
 
-/// If true, allows the "KAM" mode (ANSI mode 2) to be used within
-/// the terminal. KAM disables keyboard input at the request of the
-/// application. This is not a common feature and is not recommended
-/// to be enabled. This will not be documented further because
-/// if you know you need KAM, you know. If you don't know if you
-/// need KAM, you don't need it.
+/// 若为 true，允许在终端中使用 “KAM” 模式（ANSI 模式 2）。KAM 会应程序请求禁用键盘
+/// 输入。该特性并不常见，不建议启用。此处不再进一步说明：需要 KAM 的人自然知道自己
+/// 需要它；若不确定是否需要 KAM，那就是不需要。
 @"vt-kam-allowed": bool = false,
 
-/// Custom shaders to run after the default shaders. This is a file path
-/// to a GLSL-syntax shader for all platforms.
+/// 在默认着色器之后运行的自定义着色器。取值为指向 GLSL 语法着色器的文件路径，各平台
+/// 通用。
 ///
-/// Warning: Invalid shaders can cause Ghostty to become unusable such as by
-/// causing the window to be completely black. If this happens, you can
-/// unset this configuration to disable the shader.
+/// 警告：无效的着色器可能让 Ghostty 无法使用，例如导致窗口完全变黑。若出现这种情况，
+/// 可取消该配置以禁用着色器。
 ///
-/// Custom shader support is based on and compatible with the Shadertoy shaders.
-/// Shaders should specify a `mainImage` function and the available uniforms
-/// largely match Shadertoy, with some caveats and Ghostty-specific extensions.
+/// 自定义着色器支持基于 Shadertoy 着色器并与之兼容。着色器应定义 `mainImage` 函数，
+/// 可用的 uniform 大体与 Shadertoy 一致，另有一些注意事项和 Ghostty 特有的扩展。
 ///
-/// The uniform values available to shaders are as follows:
+/// 着色器可用的 uniform 如下：
 ///
-///  * `sampler2D iChannel0` - Input texture.
+///  * `sampler2D iChannel0` - 输入纹理。
 ///
-///    A texture containing the current terminal screen. If multiple custom
-///    shaders are specified, the output of previous shaders is written to
-///    this texture, to allow combining multiple effects.
+///    该纹理包含当前的终端画面。若指定了多个自定义着色器，前一个着色器的输出会写入
+///    该纹理，从而可以叠加多种效果。
 ///
-///  * `vec3 iResolution` - Output texture size, `[width, height, 1]` (in px).
+///  * `vec3 iResolution` - 输出纹理尺寸，`[width, height, 1]`（单位为像素）。
 ///
-///  * `float iTime` - Time in seconds since first frame was rendered.
+///  * `float iTime` - 自渲染第一帧起经过的秒数。
 ///
-///  * `float iTimeDelta` - Time in seconds since previous frame was rendered.
+///  * `float iTimeDelta` - 自渲染上一帧起经过的秒数。
 ///
-///  * `float iFrameRate` - Average framerate. (NOT CURRENTLY SUPPORTED)
+///  * `float iFrameRate` - 平均帧率。（目前不支持）
 ///
-///  * `int iFrame` - Number of frames that have been rendered so far.
+///  * `int iFrame` - 迄今已渲染的帧数。
 ///
-///  * `float iChannelTime[4]` - Current time for video or sound input. (N/A)
+///  * `float iChannelTime[4]` - 视频或声音输入的当前时间。（不适用）
 ///
-///  * `vec3 iChannelResolution[4]` - Resolutions of the 4 input samplers.
+///  * `vec3 iChannelResolution[4]` - 4 个输入采样器的分辨率。
 ///
-///    Currently only `iChannel0` exists, and `iChannelResolution[0]` is
-///    identical to `iResolution`.
+///    目前只存在 `iChannel0`，且 `iChannelResolution[0]` 与 `iResolution` 相同。
 ///
-///  * `vec4 iMouse` - Mouse input info. (NOT CURRENTLY SUPPORTED)
+///  * `vec4 iMouse` - 鼠标输入信息。（目前不支持）
 ///
-///  * `vec4 iDate` - Date/time info. (NOT CURRENTLY SUPPORTED)
+///  * `vec4 iDate` - 日期/时间信息。（目前不支持）
 ///
-///  * `float iSampleRate` - Sample rate for audio. (N/A)
+///  * `float iSampleRate` - 音频采样率。（不适用）
 ///
-/// Ghostty-specific extensions:
+/// Ghostty 特有的扩展：
 ///
-///  * `vec4 iCurrentCursor` - Info about the terminal cursor.
+///  * `vec4 iCurrentCursor` - 终端光标信息。
 ///
-///    - `iCurrentCursor.xy` is the -X, +Y corner of the current cursor.
-///    - `iCurrentCursor.zw` is the width and height of the current cursor.
+///    - `iCurrentCursor.xy` 是当前光标的 -X、+Y 角点。
+///    - `iCurrentCursor.zw` 是当前光标的宽度和高度。
 ///
-///  * `vec4 iPreviousCursor` - Info about the previous terminal cursor.
+///  * `vec4 iPreviousCursor` - 上一个终端光标的信息。
 ///
-///  * `vec4 iCurrentCursorColor` - Color of the terminal cursor.
+///  * `vec4 iCurrentCursorColor` - 终端光标的颜色。
 ///
-///  * `vec4 iPreviousCursorColor` - Color of the previous terminal cursor.
+///  * `vec4 iPreviousCursorColor` - 上一个终端光标的颜色。
 ///
-///  * `vec4 iCurrentCursorStyle` - Style of the terminal cursor
+///  * `vec4 iCurrentCursorStyle` - 终端光标的样式
 ///
-///    Macros simplified use are defined for the various cursor styles:
+///    为各种光标样式定义了便于使用的宏：
 ///
-///    - `CURSORSTYLE_BLOCK` or `0`
-///    - `CURSORSTYLE_BLOCK_HOLLOW` or `1`
-///    - `CURSORSTYLE_BAR` or `2`
-///    - `CURSORSTYLE_UNDERLINE` or `3`
-///    - `CURSORSTYLE_LOCK` or `4`
+///    - `CURSORSTYLE_BLOCK` 或 `0`
+///    - `CURSORSTYLE_BLOCK_HOLLOW` 或 `1`
+///    - `CURSORSTYLE_BAR` 或 `2`
+///    - `CURSORSTYLE_UNDERLINE` 或 `3`
+///    - `CURSORSTYLE_LOCK` 或 `4`
 ///
-///  * `vec4 iPreviousCursorStyle` - Style of the previous terminal cursor
+///  * `vec4 iPreviousCursorStyle` - 上一个终端光标的样式
 ///
-///  * `vec4 iCursorVisible` - Visibility of the terminal cursor.
+///  * `vec4 iCursorVisible` - 终端光标的可见性。
 ///
-///  * `float iTimeCursorChange` - Timestamp of terminal cursor change.
+///  * `float iTimeCursorChange` - 终端光标变化的时间戳。
 ///
-///    When the terminal cursor changes position or color, this is set to
-///    the same time as the `iTime` uniform, allowing you to compute the
-///    time since the change by subtracting this from `iTime`.
+///    当终端光标改变位置或颜色时，该值会被设为与 `iTime` uniform 相同的时间，因此可用
+///    `iTime` 减去它来计算自变化以来经过的时间。
 ///
-///  * `float iTimeFocus` - Timestamp when the surface last gained iFocus.
+///  * `float iTimeFocus` - 界面上次获得焦点时的时间戳。
 ///
-///    When the surface gains focus, this is set to the current value of
-///    `iTime`, similar to how `iTimeCursorChange` works. This allows you
-///    to compute the time since focus was gained or lost by calculating
-///    `iTime - iTimeFocus`. Use this to create animations that restart
-///    when the terminal regains focus.
+///    界面获得焦点时，该值会被设为 `iTime` 的当前值，其机制与 `iTimeCursorChange`
+///    类似。因此可用 `iTime - iTimeFocus` 计算自获得或失去焦点以来经过的时间。可借此
+///    实现终端重新获得焦点时重新开始的动画。
 ///
-///  * `int iFocus` - Current focus state of the surface.
+///  * `int iFocus` - 界面当前的焦点状态。
 ///
-///    Set to 1.0 when the surface is focused, 0.0 when unfocused. This
-///    allows shaders to detect unfocused state and avoid animation artifacts
-///    from large time deltas caused by infrequent "deceptive frames"
-///    (e.g., modifier key presses, link hover events in unfocused split panes).
-///    Check `iFocus > 0` to determine if the surface is currently focused.
+///    界面聚焦时为 1.0，未聚焦时为 0.0。着色器可据此识别未聚焦状态，避免因偶发的
+///    “欺骗性帧”（例如按下修饰键、在未聚焦分屏上悬停链接）带来的大时间差而产生动画
+///    瑕疵。可用 `iFocus > 0` 判断界面当前是否聚焦。
 ///
-///  * `vec3 iPalette[256]` - The 256-color terminal palette.
+///  * `vec3 iPalette[256]` - 256 色终端调色板。
 ///
-///    RGB values for all 256 colors in the terminal palette, normalized
-///    to [0.0, 1.0]. Index 0-15 are the ANSI colors, 16-231 are the 6x6x6
-///    color cube, and 232-255 are the grayscale colors.
+///    终端调色板全部 256 种颜色的 RGB 值，归一化到 [0.0, 1.0]。索引 0-15 为 ANSI
+///    颜色，16-231 为 6x6x6 色立方，232-255 为灰阶颜色。
 ///
-///  * `vec3 iBackgroundColor` - Terminal background color (RGB).
+///  * `vec3 iBackgroundColor` - 终端背景色（RGB）。
 ///
-///  * `vec3 iForegroundColor` - Terminal foreground color (RGB).
+///  * `vec3 iForegroundColor` - 终端前景色（RGB）。
 ///
-///  * `vec3 iCursorColor` - Terminal cursor color (RGB).
+///  * `vec3 iCursorColor` - 终端光标颜色（RGB）。
 ///
-///  * `vec3 iCursorText` - Terminal cursor text color (RGB).
+///  * `vec3 iCursorText` - 终端光标处文本的颜色（RGB）。
 ///
-///  * `vec3 iSelectionBackgroundColor` - Selection background color (RGB).
+///  * `vec3 iSelectionBackgroundColor` - 选区背景色（RGB）。
 ///
-///  * `vec3 iSelectionForegroundColor` - Selection foreground color (RGB).
+///  * `vec3 iSelectionForegroundColor` - 选区前景色（RGB）。
 ///
-/// If the shader fails to compile, the shader will be ignored. Any errors
-/// related to shader compilation will not show up as configuration errors
-/// and only show up in the log, since shader compilation happens after
-/// configuration loading on the dedicated render thread.  For interactive
-/// development, use [shadertoy.com](https://shadertoy.com).
+/// 若着色器编译失败，该着色器会被忽略。与着色器编译相关的错误不会作为配置错误呈现，
+/// 只会出现在日志中，因为着色器编译发生在配置加载之后、在专用渲染线程上。若要交互式
+/// 开发着色器，可使用 [shadertoy.com](https://shadertoy.com)。
 ///
-/// This can be repeated multiple times to load multiple shaders. The shaders
-/// will be run in the order they are specified.
+/// 该配置可重复多次以加载多个着色器，着色器会按指定顺序运行。
 ///
-/// This can be changed at runtime and will affect all open terminals.
+/// 该配置可在运行时更改，并作用于所有已打开的终端。
 @"custom-shader": RepeatablePath = .{},
 
-/// If `true` (default), the focused terminal surface will run an animation
-/// loop when custom shaders are used. This uses slightly more CPU (generally
-/// less than 10%) but allows the shader to animate. This only runs if there
-/// are custom shaders and the terminal is focused.
+/// 若为 `true`（默认值），使用自定义着色器时聚焦的终端界面会运行一个动画循环。这会
+/// 略微增加 CPU 占用（通常不到 10%），但可让着色器产生动画效果。该循环仅在存在自定义
+/// 着色器且终端处于聚焦状态时运行。
 ///
-/// If this is set to `false`, the terminal and custom shader will only render
-/// when the terminal is updated. This is more efficient but the shader will
-/// not animate.
+/// 若设为 `false`，终端与自定义着色器只在终端有更新时才渲染。这样效率更高，但着色器
+/// 不会产生动画。
 ///
-/// This can also be set to `always`, which will always run the animation
-/// loop regardless of whether the terminal is focused or not. The animation
-/// loop will still only run when custom shaders are used. Note that this
-/// will use more CPU per terminal surface and can become quite expensive
-/// depending on the shader and your terminal usage.
+/// 该项还可设为 `always`，此时无论终端是否聚焦都会始终运行动画循环。该循环仍然只在
+/// 使用自定义着色器时运行。注意这会使每个终端界面占用更多 CPU，具体开销取决于着色器
+/// 和终端的使用方式，可能相当可观。
 ///
-/// This can be changed at runtime and will affect all open terminals.
+/// 该配置可在运行时更改，并作用于所有已打开的终端。
 @"custom-shader-animation": CustomShaderAnimation = .true,
 
-/// Bell features to enable if bell support is available in your runtime. Not
-/// all features are available on all runtimes. The format of this is a list of
-/// features to enable separated by commas. If you prefix a feature with `no-`
-/// then it is disabled. If you omit a feature, its default value is used.
+/// 在运行时支持响铃的前提下要启用的响铃特性。并非所有特性在所有运行时上都可用。格式为
+/// 以逗号分隔的待启用特性列表。在特性前加 `no-` 前缀表示禁用该特性，省略的特性采用其
+/// 默认值。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
 ///  * `system`
 ///
-///    Instruct the system to notify the user using built-in system functions.
-///    This could result in an audiovisual effect, a notification, or something
-///    else entirely. Changing these effects require altering system settings:
-///    for instance under the "Sound > Alert Sound" setting in GNOME,
-///    or the "Accessibility > System Bell" settings in KDE Plasma.
+///    请系统通过内置功能提醒用户。其表现可能是视听效果、通知，或完全是别的形式。要改变
+///    这些效果需修改系统设置，例如 GNOME 中的 “声音 > 提醒声音”，或 KDE Plasma 中的
+///    “辅助功能 > 系统响铃”。
 ///
-///    On macOS, this plays the system alert sound.
+///    在 macOS 上，该特性会播放系统提示音。
 ///
 ///  * `audio`
 ///
-///    Play a custom sound. (Available since 1.3.0 on macOS)
+///    播放自定义声音。（在 macOS 上自 1.3.0 起可用）
 ///
-///  * `attention` *(enabled by default)*
+///  * `attention` *（默认启用）*
 ///
-///    Request the user's attention when Ghostty is unfocused, until it has
-///    received focus again. On macOS, this will bounce the app icon in the
-///    dock once. On Linux, the behavior depends on the desktop environment
-///    and/or the window manager/compositor:
+///    在 Ghostty 未聚焦时请求用户注意，直到它重新获得焦点。在 macOS 上，程序坞中的
+///    应用图标会跳动一次。在 Linux 上，具体行为取决于桌面环境和/或窗口管理器/合成器：
 ///
-///    - On KDE, the background of the desktop icon in the task bar would be
-///      highlighted;
+///    - 在 KDE 上，任务栏中桌面图标的背景会高亮；
 ///
-///    - On GNOME, you may receive a notification that, when clicked, would
-///      bring the Ghostty window into focus;
+///    - 在 GNOME 上，可能收到一条通知，点按后会把 Ghostty 窗口带到焦点；
 ///
-///    - On Sway, the window may be decorated with a distinctly colored border;
+///    - 在 Sway 上，窗口可能会带上颜色明显不同的边框；
 ///
-///    - On other systems this may have no effect at all.
+///    - 在其他系统上可能完全没有效果。
 ///
-///  * `title` *(enabled by default)*
+///  * `title` *（默认启用）*
 ///
-///    Prepend a bell emoji (🔔) to the title of the alerted surface until the
-///    terminal is re-focused or interacted with (such as on keyboard input).
+///    在被提醒界面的标题前加上响铃 emoji（🔔），直到终端重新聚焦或被交互（例如收到
+///    键盘输入）为止。
 ///
 ///  * `border`
 ///
-///    Display a border around the alerted surface until the terminal is
-///    re-focused or interacted with (such as on keyboard input).
+///    在被提醒界面周围显示边框，直到终端重新聚焦或被交互（例如收到键盘输入）为止。
 ///
-///    Available since: 1.2.0 on GTK, 1.2.1 on macOS
+///    在 GTK 上自 1.2.0 起可用，在 macOS 上自 1.2.1 起可用
 ///
-/// Example: `audio`, `no-audio`, `system`, `no-system`
+/// 示例：`audio`、`no-audio`、`system`、`no-system`
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"bell-features": BellFeatures = .{},
 
-/// If `audio` is an enabled bell feature, this is a path to an audio file. If
-/// the path is not absolute, it is considered relative to the directory of the
-/// configuration file that it is referenced from, or from the current working
-/// directory if this is used as a CLI flag. The path may be prefixed with `~/`
-/// to reference the user's home directory.
+/// 若已启用 `audio` 响铃特性，该项为音频文件的路径。若路径不是绝对路径，则相对于引用
+/// 它的那份配置文件所在目录；若作为命令行标志使用，则相对于当前工作目录。路径可以用
+/// `~/` 前缀引用用户主目录。
 ///
-/// Available since: 1.2.0 on GTK, 1.3.0 on macOS.
+/// 在 GTK 上自 1.2.0 起可用，在 macOS 上自 1.3.0 起可用。
 @"bell-audio-path": ?Path = null,
 
-/// If `audio` is an enabled bell feature, this is the volume to play the audio
-/// file at (relative to the system volume). This is a floating point number
-/// ranging from 0.0 (silence) to 1.0 (as loud as possible). The default is 0.5.
+/// 若已启用 `audio` 响铃特性，该项为播放该音频文件的音量（相对于系统音量）。取值为
+/// 0.0（静音）到 1.0（尽可能大声）之间的浮点数，默认值为 0.5。
 ///
-/// Available since: 1.2.0 on GTK, 1.3.0 on macOS.
+/// 在 GTK 上自 1.2.0 起可用，在 macOS 上自 1.3.0 起可用。
 @"bell-audio-volume": f64 = 0.5,
 
-/// Control the in-app notifications that Ghostty shows.
+/// 控制 Ghostty 显示的应用内通知。
 ///
-/// On Linux (GTK), in-app notifications show up as toasts. Toasts appear
-/// overlaid on top of the terminal window. They are used to show information
-/// that is not critical but may be important.
+/// 在 Linux（GTK）上，应用内通知以浮层提示（toast）形式呈现，覆盖显示在终端窗口之上，
+/// 用于展示并不关键但可能重要的信息。
 ///
-/// Possible notifications are:
+/// 可能的通知有：
 ///
-///   - `clipboard-copy` (default: true) - Show a notification when text is copied
-///     to the clipboard.
-///   - `config-reload` (default: true) - Show a notification when
-///     the configuration is reloaded.
+///   - `clipboard-copy`（默认：true）- 文本复制到剪贴板时显示通知。
+///   - `config-reload`（默认：true）- 配置重新加载时显示通知。
 ///
-/// To specify a notification to enable, specify the name of the notification.
-/// To specify a notification to disable, prefix the name with `no-`. For
-/// example, to disable `clipboard-copy`, set this configuration to
-/// `no-clipboard-copy`. To enable it, set this configuration to `clipboard-copy`.
+/// 要启用某项通知，写出该通知的名称；要禁用某项通知，在名称前加 `no-` 前缀。例如要
+/// 禁用 `clipboard-copy`，把该配置设为 `no-clipboard-copy`；要启用它，则设为
+/// `clipboard-copy`。
 ///
-/// Multiple notifications can be enabled or disabled by separating them
-/// with a comma.
+/// 多项通知可用逗号分隔，一并启用或禁用。
 ///
-/// A value of "false" will disable all notifications. A value of "true" will
-/// enable all notifications.
+/// 取值为 "false" 会禁用全部通知，取值为 "true" 会启用全部通知。
 ///
-/// This configuration only applies to GTK.
+/// 该配置仅作用于 GTK。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"app-notifications": AppNotifications = .{},
 
-/// If anything other than false, fullscreen mode on macOS will not use the
-/// native fullscreen, but make the window fullscreen without animations and
-/// using a new space. It's faster than the native fullscreen mode since it
-/// doesn't use animations.
+/// 只要不是 false，macOS 上的全屏模式就不使用原生全屏，而是不带动画地把窗口全屏并
+/// 使用一个新的 Space。由于不使用动画，它比原生全屏模式更快。
 ///
-/// Important: tabs DO NOT WORK in this mode. Non-native fullscreen removes
-/// the titlebar and macOS native tabs require the titlebar. If you use tabs,
-/// you should not use this mode.
+/// 重要提示：该模式下标签页 **无法使用**。非原生全屏会移除标题栏，而 macOS 原生标签页
+/// 需要标题栏。若要使用标签页，请勿使用该模式。
 ///
-/// If you fullscreen a window with tabs, the currently focused tab will
-/// become fullscreen while the others will remain in a separate window in
-/// the background. You can switch to that window using normal window-switching
-/// keybindings such as command+tilde. When you exit fullscreen, the window
-/// will return to the tabbed state it was in before.
+/// 若对带标签页的窗口执行全屏，当前聚焦的标签页会进入全屏，其余标签页则留在后台的
+/// 另一个窗口中。可用 command+波浪号等常规窗口切换快捷键切到该窗口。退出全屏后，窗口
+/// 会恢复到此前的标签页状态。
 ///
-/// Allowable values are:
+/// 允许的取值为：
 ///
-///   * `true` - Use non-native macOS fullscreen, hide the menu bar
-///   * `false` - Use native macOS fullscreen
-///   * `visible-menu` - Use non-native macOS fullscreen, keep the menu bar
-///     visible
-///   * `padded-notch` - Use non-native macOS fullscreen, hide the menu bar,
-///     but ensure the window is not obscured by the notch on applicable
-///     devices. The area around the notch will remain transparent currently,
-///     but in the future we may fill it with the window background color.
+///   * `true` - 使用非原生 macOS 全屏并隐藏菜单栏
+///   * `false` - 使用原生 macOS 全屏
+///   * `visible-menu` - 使用非原生 macOS 全屏并保持菜单栏可见
+///   * `padded-notch` - 使用非原生 macOS 全屏并隐藏菜单栏，同时确保窗口不被带刘海
+///     设备上的刘海遮挡。刘海周围的区域目前保持透明，将来可能会用窗口背景色填充。
 ///
-/// Changing this option at runtime works, but will only apply to the next
-/// time the window is made fullscreen. If a window is already fullscreen,
-/// it will retain the previous setting until fullscreen is exited.
+/// 在运行时更改该选项有效，但只在窗口下一次进入全屏时生效。若窗口已处于全屏，会保留
+/// 此前的设置，直到退出全屏为止。
 @"macos-non-native-fullscreen": NonNativeFullscreen = .false,
 
-/// Whether the window buttons in the macOS titlebar are visible. The window
-/// buttons are the colored buttons in the upper left corner of most macOS apps,
-/// also known as the traffic lights, that allow you to close, miniaturize, and
-/// zoom the window.
+/// macOS 标题栏中的窗口按钮是否可见。窗口按钮即多数 macOS 应用左上角那组彩色按钮，
+/// 也称“红绿灯”，用于关闭、最小化和缩放窗口。
 ///
-/// This setting has no effect when `window-decoration = none` or
-/// `macos-titlebar-style = hidden`, as the window buttons are always hidden in
-/// these modes.
+/// 当 `window-decoration = none` 或 `macos-titlebar-style = hidden` 时该设置无效，
+/// 因为这些模式下窗口按钮始终隐藏。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * `visible` - Show the window buttons.
-///   * `hidden` - Hide the window buttons.
+///   * `visible` - 显示窗口按钮。
+///   * `hidden` - 隐藏窗口按钮。
 ///
-/// The default value is `visible`.
+/// 默认值为 `visible`。
 ///
-/// Changing this option at runtime only applies to new windows.
+/// 在运行时更改该选项只作用于新建窗口。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"macos-window-buttons": MacWindowButtons = .visible,
 
-/// The style of the macOS titlebar. Available values are: "native",
-/// "transparent", "tabs", and "hidden".
+/// macOS 标题栏的样式。可用取值为："native"、"transparent"、"tabs" 和 "hidden"。
 ///
-/// The "native" style uses the native macOS titlebar with zero customization.
-/// The titlebar will match your window theme (see `window-theme`).
+/// "native" 样式使用完全未作定制的原生 macOS 标题栏，标题栏会与窗口主题保持一致
+/// （参见 `window-theme`）。
 ///
-/// The "transparent" style is the same as "native" but the titlebar will
-/// be transparent and allow your window background color to come through.
-/// This makes a more seamless window appearance but looks a little less
-/// typical for a macOS application and may not work well with all themes.
+/// "transparent" 样式与 "native" 相同，但标题栏透明，可透出窗口背景色。这样窗口外观
+/// 更浑然一体，但相比典型的 macOS 应用略显另类，也未必适配所有主题。
 ///
-/// The "transparent" style will also update in real-time to dynamic
-/// changes to the window background color, e.g. via OSC 11. To make this
-/// more aesthetically pleasing, this only happens if the terminal is
-/// a window, tab, or split that borders the top of the window. This
-/// avoids a disjointed appearance where the titlebar color changes
-/// but all the topmost terminals don't match.
+/// "transparent" 样式还会实时跟随窗口背景色的动态变化，例如通过 OSC 11 修改背景色。
+/// 为了观感更佳，这只在该终端是紧贴窗口顶部的窗口、标签页或分屏时才会发生，以免出现
+/// 标题栏颜色变了而顶部所有终端却不匹配的割裂感。
 ///
-/// The "tabs" style is a completely custom titlebar that integrates the
-/// tab bar into the titlebar. This titlebar always matches the background
-/// color of the terminal. There are some limitations to this style:
-/// On macOS 13 and below, saved window state will not restore tabs correctly.
-/// macOS 14 does not have this issue and any other macOS version has not
-/// been tested.
+/// "tabs" 样式是完全自定义的标题栏，把标签栏整合进标题栏。该标题栏始终与终端背景色
+/// 保持一致。该样式有一些限制：在 macOS 13 及更早版本上，保存的窗口状态无法正确恢复
+/// 标签页；macOS 14 没有该问题，其他 macOS 版本未经测试。
 ///
-/// The "hidden" style hides the titlebar. Unlike `window-decoration = none`,
-/// however, it does not remove the frame from the window or cause it to have
-/// squared corners. Changing to or from this option at run-time may affect
-/// existing windows in buggy ways.
+/// "hidden" 样式会隐藏标题栏。但与 `window-decoration = none` 不同，它不会移除窗口
+/// 边框，也不会让窗口变成直角。在运行时切换到该选项或从该选项切走，可能对已有窗口
+/// 产生异常影响。
 ///
-/// When "hidden", the top titlebar area can no longer be used for dragging
-/// the window. To drag the window, you can use option+click on the resizable
-/// areas of the frame to drag the window. This is a standard macOS behavior
-/// and not something Ghostty enables.
+/// 取 "hidden" 时，顶部标题栏区域不再可用于拖动窗口。此时可在窗口边框的可调整大小
+/// 区域按住 option 并点按来拖动窗口。这是 macOS 的标准行为，并非 Ghostty 提供的功能。
 ///
-/// The default value is "transparent". This is an opinionated choice
-/// but its one I think is the most aesthetically pleasing and works in
-/// most cases.
+/// 默认值为 "transparent"。这是一个主观取舍，但笔者认为它观感最佳，且适用于多数场景。
 ///
-/// Changing this option at runtime only applies to new windows.
+/// 在运行时更改该选项只作用于新建窗口。
 @"macos-titlebar-style": MacTitlebarStyle = .transparent,
 
-/// Whether the proxy icon in the macOS titlebar is visible. The proxy icon
-/// is the icon that represents the folder of the current working directory.
-/// You can see this very clearly in the macOS built-in Terminal.app
-/// titlebar.
+/// macOS 标题栏中的代理图标是否可见。代理图标即代表当前工作目录所在文件夹的那个图标，
+/// 在 macOS 内置的 Terminal.app 标题栏中可以很清楚地看到。
 ///
-/// The proxy icon is only visible with the native macOS titlebar style.
+/// 代理图标只在原生 macOS 标题栏样式下可见。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * `visible` - Show the proxy icon.
-///   * `hidden` - Hide the proxy icon.
+///   * `visible` - 显示代理图标。
+///   * `hidden` - 隐藏代理图标。
 ///
-/// The default value is `visible`.
+/// 默认值为 `visible`。
 ///
-/// This setting can be changed at runtime and will affect all currently
-/// open windows but only after their working directory changes again.
-/// Therefore, to make this work after changing the setting, you must
-/// usually `cd` to a different directory, open a different file in an
-/// editor, etc.
+/// 该设置可在运行时更改，并作用于所有已打开的窗口，但要等到这些窗口的工作目录再次
+/// 变化后才生效。因此改完该设置后，通常需要 `cd` 到其他目录、在编辑器中打开另一个
+/// 文件等，才能看到效果。
 @"macos-titlebar-proxy-icon": MacTitlebarProxyIcon = .visible,
 
-/// Controls the windowing behavior when dropping a file or folder
-/// onto the Ghostty icon in the macOS dock.
+/// 控制把文件或文件夹拖放到 macOS 程序坞中 Ghostty 图标上时的开窗行为。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * `new-tab` - Create a new tab in the current window, or open
-///     a new window if none exist.
-///   * `new-window` - Create a new window unconditionally.
+///   * `new-tab` - 在当前窗口中新建标签页；若没有窗口则新建窗口。
+///   * `new-window` - 无条件新建窗口。
 ///
-/// The default value is `new-tab`.
+/// 默认值为 `new-tab`。
 ///
-/// This setting is only supported on macOS and has no effect on other
-/// platforms.
+/// 该设置仅在 macOS 上受支持，在其他平台上无效。
 @"macos-dock-drop-behavior": MacOSDockDropBehavior = .@"new-tab",
 
-/// macOS doesn't have a distinct "alt" key and instead has the "option"
-/// key which behaves slightly differently. On macOS by default, the
-/// option key plus a character will sometimes produce a Unicode character.
-/// For example, on US standard layouts option-b produces "∫". This may be
-/// undesirable if you want to use "option" as an "alt" key for keybindings
-/// in terminal programs or shells.
+/// macOS 没有独立的 “alt” 键，取而代之的是行为略有不同的 “option” 键。在 macOS 上，
+/// option 键加某个字符默认有时会产生一个 Unicode 字符，例如在美式标准布局下 option-b
+/// 产生 “∫”。若希望在终端程序或 shell 的快捷键中把 “option” 当作 “alt” 使用，该行为
+/// 可能并不理想。
 ///
-/// This configuration lets you change the behavior so that option is treated
-/// as alt.
+/// 该配置可改变上述行为，使 option 被视为 alt。
 ///
-/// The default behavior (unset) will depend on your active keyboard
-/// layout. If your keyboard layout is one of the keyboard layouts listed
-/// below, then the default value is "true". Otherwise, the default
-/// value is "false". Keyboard layouts with a default value of "true" are:
+/// 默认行为（未设置时）取决于当前的键盘布局。若键盘布局属于下列之一，则默认值为
+/// "true"，否则默认值为 "false"。默认值为 "true" 的键盘布局有：
 ///
-///   - U.S. Standard
-///   - U.S. International
+///   - 美式标准（U.S. Standard）
+///   - 美式国际（U.S. International）
 ///
-/// Note that if an *Option*-sequence doesn't produce a printable character, it
-/// will be treated as *Alt* regardless of this setting. (e.g. `alt+ctrl+a`).
+/// 注意，若某个 *Option* 序列不产生可打印字符，则无论该设置为何都会被视为 *Alt*
+/// （例如 `alt+ctrl+a`）。
 ///
-/// Explicit values that can be set:
+/// 可显式设置的取值：
 ///
-/// If `true`, the *Option* key will be treated as *Alt*. This makes terminal
-/// sequences expecting *Alt* to work properly, but will break Unicode input
-/// sequences on macOS if you use them via the *Alt* key.
+/// 若为 `true`，*Option* 键会被视为 *Alt*。这样期望 *Alt* 的终端序列可正常工作，但
+/// 若原本通过 *Alt* 键输入 Unicode 序列，该功能会失效。
 ///
-/// You may set this to `false` to restore the macOS *Alt* key unicode
-/// sequences but this will break terminal sequences expecting *Alt* to work.
+/// 可设为 `false` 以恢复 macOS 的 *Alt* 键 Unicode 序列，但这会使期望 *Alt* 的终端
+/// 序列失效。
 ///
-/// The values `left` or `right` enable this for the left or right *Option*
-/// key, respectively.
+/// 取值 `left` 或 `right` 分别只对左侧或右侧的 *Option* 键启用该行为。
 @"macos-option-as-alt": ?inputpkg.OptionAsAlt = null,
 
-/// Whether to enable the macOS window shadow. The default value is true.
-/// With some window managers and window transparency settings, you may
-/// find false more visually appealing.
+/// 是否启用 macOS 窗口阴影。默认值为 true。在某些窗口管理器和窗口透明度设置下，设为
+/// false 可能观感更佳。
 @"macos-window-shadow": bool = true,
 
-/// If true, the macOS icon in the dock and app switcher will be hidden. This is
-/// mainly intended for those primarily using the quick-terminal mode.
+/// 若为 true，程序坞和应用切换器中的 macOS 图标会被隐藏。该配置主要面向以快速终端
+/// 模式为主的使用者。
 ///
-/// Note that setting this to true means that keyboard layout changes
-/// will no longer be automatic.
+/// 注意，设为 true 意味着键盘布局变化将不再自动生效。
 ///
-/// Control whether macOS app is excluded from the dock and app switcher,
-/// a "hidden" state. This is mainly intended for those primarily using
-/// quick-terminal mode, but is a general configuration for any use
-/// case.
+/// 该配置控制 macOS 应用是否被排除在程序坞和应用切换器之外，即处于“隐藏”状态。它主要
+/// 面向以快速终端模式为主的使用者，但作为通用配置适用于任何场景。
 ///
-/// Available values:
+/// 可用取值：
 ///
-///   * `never` - The macOS app is never hidden.
-///   * `always` - The macOS app is always hidden.
+///   * `never` - macOS 应用从不隐藏。
+///   * `always` - macOS 应用始终隐藏。
 ///
-/// Note: When the macOS application is hidden, keyboard layout changes
-/// will no longer be automatic. This is a limitation of macOS.
+/// 注意：macOS 应用处于隐藏状态时，键盘布局变化将不再自动生效。这是 macOS 的限制。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"macos-hidden": MacHidden = .never,
 
-/// If true, Ghostty on macOS will automatically enable the "Secure Input"
-/// feature when it detects that a password prompt is being displayed.
+/// 若为 true，macOS 上的 Ghostty 在检测到正在显示密码提示时会自动启用“安全输入”功能。
 ///
-/// "Secure Input" is a macOS security feature that prevents applications from
-/// reading keyboard events. This can always be enabled manually using the
-/// `Ghostty > Secure Keyboard Entry` menu item.
+/// “安全输入”是 macOS 的一项安全特性，可阻止应用读取键盘事件。始终可通过
+/// `Ghostty > 安全键盘输入` 菜单项手动启用。
 ///
-/// Note that automatic password prompt detection is based on heuristics
-/// and may not always work as expected. Specifically, it does not work
-/// over SSH connections, but there may be other cases where it also
-/// doesn't work.
+/// 注意，自动检测密码提示基于启发式判断，未必总能符合预期。具体来说，它在 SSH 连接
+/// 中不起作用，也可能存在其他失效场景。
 ///
-/// A reason to disable this feature is if you find that it is interfering
-/// with legitimate accessibility software (or software that uses the
-/// accessibility APIs), since secure input prevents any application from
-/// reading keyboard events.
+/// 禁用该特性的一个理由是：若发现它干扰了正当的辅助功能软件（或使用辅助功能 API 的
+/// 软件），因为安全输入会阻止任何应用读取键盘事件。
 @"macos-auto-secure-input": bool = true,
 
-/// If true, Ghostty will show a graphical indication when secure input is
-/// enabled. This indication is generally recommended to know when secure input
-/// is enabled.
+/// 若为 true，Ghostty 会在安全输入启用时显示图形提示。一般建议保留该提示，以便知晓
+/// 安全输入何时处于启用状态。
 ///
-/// Normally, secure input is only active when a password prompt is displayed
-/// or it is manually (and typically temporarily) enabled. However, if you
-/// always have secure input enabled, the indication can be distracting and
-/// you may want to disable it.
+/// 通常安全输入只在显示密码提示时才会激活，或由用户手动（且通常是临时地）启用。不过
+/// 若一直开着安全输入，该提示可能造成干扰，此时可以将其禁用。
 @"macos-secure-input-indication": bool = true,
 
-/// If true, Ghostty exposes and handles the built-in AppleScript dictionary
-/// on macOS.
+/// 若为 true，Ghostty 在 macOS 上会暴露并处理内置的 AppleScript 字典。
 ///
-/// If false, all AppleScript interactions are disabled. This includes
-/// AppleScript commands and AppleScript object lookup for windows, tabs,
-/// and terminals.
+/// 若为 false，所有 AppleScript 交互都会被禁用，包括 AppleScript 命令，以及对窗口、
+/// 标签页和终端的 AppleScript 对象查找。
 ///
-/// The default is true.
+/// 默认值为 true。
 @"macos-applescript": bool = true,
 
-/// Customize the macOS app icon.
+/// 自定义 macOS 应用图标。
 ///
-/// This only affects the icon that appears in the dock, application
-/// switcher, etc. This does not affect the icon in Finder because
-/// that is controlled by a hardcoded value in the signed application
-/// bundle and can't be changed at runtime. For more details on what
-/// exactly is affected, see the `NSApplication.icon` Apple documentation;
-/// that is the API that is being used to set the icon.
+/// 该配置只影响出现在程序坞、应用切换器等处的图标，不影响访达中的图标——后者由已签名
+/// 应用包中的硬编码值控制，无法在运行时更改。关于具体影响范围，参见 Apple 关于
+/// `NSApplication.icon` 的文档，Ghostty 正是通过该 API 设置图标的。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///  * `official` - Use the official Ghostty icon.
-///  * `blueprint`, `chalkboard`, `microchip`, `glass`, `holographic`,
-///    `paper`, `retro`, `xray` - Official variants of the Ghostty icon
-///    hand-created by artists (no AI).
-///  * `custom` - Use a completely custom icon. The location must be specified
-///    using the additional `macos-custom-icon` configuration
-///  * `custom-style` - Use the official Ghostty icon but with custom
-///    styles applied to various layers. The custom styles must be
-///    specified using the additional `macos-icon`-prefixed configurations.
-///    The `macos-icon-ghost-color` and `macos-icon-screen-color`
-///    configurations are required for this style.
+///  * `official` - 使用官方 Ghostty 图标。
+///  * `blueprint`、`chalkboard`、`microchip`、`glass`、`holographic`、`paper`、
+///    `retro`、`xray` - 由艺术家手工创作的官方 Ghostty 图标变体（非 AI 生成）。
+///  * `custom` - 使用完全自定义的图标，其位置须通过额外的 `macos-custom-icon` 配置
+///    指定。
+///  * `custom-style` - 使用官方 Ghostty 图标，但对各图层应用自定义样式。自定义样式
+///    须通过额外的 `macos-icon` 前缀配置指定。该样式要求同时设置
+///    `macos-icon-ghost-color` 和 `macos-icon-screen-color`。
 ///
-/// WARNING: The `custom-style` option is _experimental_. We may change
-/// the format of the custom styles in the future. We're still finalizing
-/// the exact layers and customization options that will be available.
+/// 警告：`custom-style` 选项尚属 _实验性_。自定义样式的格式将来可能变化，具体可用的
+/// 图层与定制选项仍在敲定中。
 ///
-/// Other caveats:
+/// 其他注意事项：
 ///
-///   * The icon in the update dialog will always be the official icon.
-///     This is because the update dialog is managed through a
-///     separate framework and cannot be customized without significant
-///     effort.
+///   * 更新对话框中的图标始终是官方图标。这是因为更新对话框由另一套框架管理，定制它
+///     需要相当大的工作量。
 @"macos-icon": MacAppIcon = .official,
 
-/// The absolute path to the custom icon file.
-/// Supported formats include PNG, JPEG, and ICNS.
+/// 自定义图标文件的绝对路径。
+/// 支持的格式包括 PNG、JPEG 和 ICNS。
 ///
-/// Defaults to `~/.config/ghostty/Ghostty.icns`
+/// 默认为 `~/.config/ghostty/Ghostty.icns`
 @"macos-custom-icon": ?[:0]const u8 = null,
 
-/// The material to use for the frame of the macOS app icon.
+/// macOS 应用图标外框所用的材质。
 ///
-/// Valid values:
+/// 有效值：
 ///
-///  * `aluminum` - A brushed aluminum frame. This is the default.
-///  * `beige` - A classic 90's computer beige frame.
-///  * `plastic` - A glossy, dark plastic frame.
-///  * `chrome` - A shiny chrome frame.
+///  * `aluminum` - 拉丝铝外框。这是默认值。
+///  * `beige` - 经典的 90 年代电脑米色外框。
+///  * `plastic` - 有光泽的深色塑料外框。
+///  * `chrome` - 亮面镀铬外框。
 ///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
+/// 注意：当 `macos-icon` 设为 `custom-style` 时，该配置为必填项。
 @"macos-icon-frame": MacAppIconFrame = .aluminum,
 
-/// The color of the ghost in the macOS app icon.
+/// macOS 应用图标中幽灵的颜色。
 ///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
+/// 注意：当 `macos-icon` 设为 `custom-style` 时，该配置为必填项。
 ///
-/// Specified as either hex (`#RRGGBB` or `RRGGBB`) or a named X11 color.
+/// 指定为十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。
 @"macos-icon-ghost-color": ?Color = null,
 
-/// The color of the screen in the macOS app icon.
+/// macOS 应用图标中屏幕部分的颜色。
 ///
-/// The screen is a linear gradient so you can specify multiple colors
-/// that make up the gradient. Up to 64 comma-separated colors may be
-/// specified as either hex (`#RRGGBB` or `RRGGBB`) or as named X11
-/// colors. The first color is the bottom of the gradient and the last
-/// color is the top of the gradient.
+/// 屏幕采用线性渐变，因此可以指定构成该渐变的多个颜色。最多可用逗号分隔 64 个颜色，
+/// 写作十六进制（`#RRGGBB` 或 `RRGGBB`）或 X11 具名颜色。第一个颜色位于渐变底部，
+/// 最后一个颜色位于渐变顶部。
 ///
-/// Note: This configuration is required when `macos-icon` is set to
-/// `custom-style`.
+/// 注意：当 `macos-icon` 设为 `custom-style` 时，该配置为必填项。
 @"macos-icon-screen-color": ?ColorList = null,
 
-/// Whether macOS Shortcuts are allowed to control Ghostty.
+/// 是否允许 macOS “快捷指令”控制 Ghostty。
 ///
-/// Ghostty exposes a number of actions that allow Shortcuts to
-/// control and interact with Ghostty. This includes creating new
-/// terminals, sending text to terminals, running commands, invoking
-/// any keybind action, etc.
+/// Ghostty 暴露了一系列动作，使“快捷指令”可以控制 Ghostty 并与之交互，包括新建终端、
+/// 向终端发送文本、运行命令、调用任意快捷键动作等。
 ///
-/// This is a powerful feature but can be a security risk if a malicious
-/// shortcut is able to be installed and executed. Therefore, this
-/// configuration allows you to disable this feature.
+/// 这是一项强大的功能，但若恶意快捷指令得以安装并执行，则可能构成安全风险。因此该
+/// 配置允许禁用该功能。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-/// * `ask` - Ask the user whether for permission. Ghostty will remember
-///   this choice and never ask again. This is similar to other macOS
-///   permissions such as microphone access, camera access, etc.
+/// * `ask` - 向用户询问权限。Ghostty 会记住该选择且不再询问，机制类似麦克风访问、
+///   摄像头访问等其他 macOS 权限。
 ///
-/// * `allow` - Allow Shortcuts to control Ghostty without asking.
+/// * `allow` - 允许“快捷指令”控制 Ghostty，不再询问。
 ///
-/// * `deny` - Deny Shortcuts from controlling Ghostty.
+/// * `deny` - 拒绝“快捷指令”控制 Ghostty。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"macos-shortcuts": MacShortcuts = .ask,
 
-/// Put every surface (tab, split, window) into a transient `systemd` scope.
+/// 把每个界面（标签页、分屏、窗口）放入一个临时 `systemd` scope。
 ///
-/// This allows per-surface resource management. For example, if a shell program
-/// is using too much memory, only that shell will be killed by the oom monitor
-/// instead of the entire Ghostty process. Similarly, if a shell program is
-/// using too much CPU, only that surface will be CPU-throttled.
+/// 这样可以按界面进行资源管理。例如某个 shell 程序占用内存过多时，OOM 监控只会终止
+/// 该 shell，而不是整个 Ghostty 进程；同样，某个 shell 程序占用 CPU 过多时，只有该
+/// 界面会被限速。
 ///
-/// This will cause startup times to be slower (a hundred milliseconds or so),
-/// so the default value is "single-instance." In single-instance mode, only
-/// one instance of Ghostty is running (see gtk-single-instance) so the startup
-/// time is a one-time cost. Additionally, single instance Ghostty is much
-/// more likely to have many windows, tabs, etc. so cgroup isolation is a
-/// big benefit.
+/// 这会使启动变慢（约一百毫秒），因此默认值为 "single-instance"。在单实例模式下只有
+/// 一个 Ghostty 实例在运行（参见 gtk-single-instance），因此该启动开销只需承担一次。
+/// 此外单实例的 Ghostty 更可能拥有大量窗口、标签页等，cgroup 隔离的收益也更大。
 ///
-/// This feature requires `systemd`. If `systemd` is unavailable, cgroup
-/// initialization will fail. By default, this will not prevent Ghostty from
-/// working (see `linux-cgroup-hard-fail`).
+/// 该功能需要 `systemd`。若 `systemd` 不可用，cgroup 初始化会失败。默认情况下这不会
+/// 妨碍 Ghostty 工作（参见 `linux-cgroup-hard-fail`）。
 ///
-/// Changing this value and reloading the config will not affect existing
-/// surfaces.
+/// 更改该值并重新加载配置不会影响已有界面。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///   * `never` - Never use cgroups.
-///   * `always` - Always use cgroups.
-///   * `single-instance` - Enable cgroups only for Ghostty instances launched
-///     as single-instance applications (see gtk-single-instance).
+///   * `never` - 从不使用 cgroups。
+///   * `always` - 始终使用 cgroups。
+///   * `single-instance` - 仅对以单实例应用方式启动的 Ghostty 实例启用 cgroups
+///     （参见 gtk-single-instance）。
 @"linux-cgroup": LinuxCgroup = if (builtin.os.tag == .linux)
     .@"single-instance"
 else
     .never,
 
-/// Memory limit for any individual terminal process (tab, split, window,
-/// etc.) in bytes. If this is unset then no memory limit will be set.
+/// 单个终端进程（标签页、分屏、窗口等）的内存上限，以字节为单位。若未设置则不施加
+/// 内存上限。
 ///
-/// Note that this sets the `MemoryHigh` setting on the transient `systemd`
-/// scope, which is a soft limit. You should configure something like
-/// `systemd-oom` to handle killing processes that have too much memory
-/// pressure.
+/// 注意该配置设置的是临时 `systemd` scope 上的 `MemoryHigh`，属于软限制。应另行配置
+/// `systemd-oom` 之类的机制，以终止内存压力过高的进程。
 ///
-/// Changing this value and reloading the config will not affect existing
-/// surfaces.
+/// 更改该值并重新加载配置不会影响已有界面。
 ///
-/// See the `systemd.resource-control` manual page for more information:
+/// 更多信息参见 `systemd.resource-control` 手册页：
 /// https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html
 @"linux-cgroup-memory-limit": ?u64 = null,
 
-/// Number of processes limit for any individual terminal process (tab, split,
-/// window, etc.). If this is unset then no limit will be set.
+/// 单个终端进程（标签页、分屏、窗口等）的进程数上限。若未设置则不施加上限。
 ///
-/// Note that this sets the `TasksMax` setting on the transient `systemd` scope,
-/// which is a hard limit.
+/// 注意该配置设置的是临时 `systemd` scope 上的 `TasksMax`，属于硬限制。
 ///
-/// Changing this value and reloading the config will not affect existing
-/// surfaces.
+/// 更改该值并重新加载配置不会影响已有界面。
 ///
-/// See the `systemd.resource-control` manual page for more information:
+/// 更多信息参见 `systemd.resource-control` 手册页：
 /// https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html
 @"linux-cgroup-processes-limit": ?u64 = null,
 
-/// If this is false, then creating a transient `systemd` scope (for
-/// `linux-cgroup`) will be allowed to fail and the failure is ignored. This is
-/// useful if you view cgroup isolation as a "nice to have" and not a critical
-/// resource management feature, because surface creation will not fail if
-/// `systemd` APIs fail.
+/// 若为 false，则创建临时 `systemd` scope（用于 `linux-cgroup`）允许失败，且失败会被
+/// 忽略。若把 cgroup 隔离视为“锦上添花”而非关键的资源管理特性，该取值很有用，因为
+/// 即使 `systemd` API 调用失败，界面创建也不会失败。
 ///
-/// If this is true, then any transient `systemd` scope creation failure will
-/// cause surface creation to fail.
+/// 若为 true，则任何临时 `systemd` scope 创建失败都会导致界面创建失败。
 ///
-/// Changing this value and reloading the config will not affect existing
-/// surfaces.
+/// 更改该值并重新加载配置不会影响已有界面。
 @"linux-cgroup-hard-fail": bool = false,
 
-/// Enable or disable GTK's OpenGL debugging logs. The default is `true` for
-/// debug builds, `false` for all others.
+/// 启用或禁用 GTK 的 OpenGL 调试日志。调试构建的默认值为 `true`，其他构建为 `false`。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"gtk-opengl-debug": bool = builtin.mode == .Debug,
 
-/// If `true`, the Ghostty GTK application will run in single-instance mode:
-/// each new `ghostty` process launched will result in a new window if there is
-/// already a running process.
+/// 若为 `true`，Ghostty GTK 应用以单实例模式运行：若已有进程在运行，则每次启动新的
+/// `ghostty` 进程都会打开一个新窗口。
 ///
-/// If `false`, each new ghostty process will launch a separate application.
+/// 若为 `false`，每个新的 ghostty 进程都会启动一个独立的应用。
 ///
-/// If `detect`, Ghostty will assume true (single instance) unless one of
-/// the following scenarios is found:
+/// 若为 `detect`，Ghostty 默认按 true（单实例）处理，但下列任一场景成立时除外：
 ///
-/// 1. TERM_PROGRAM environment variable is a non-empty value. In this
-/// case, we assume Ghostty is being launched from a graphical terminal
-/// session and you want a dedicated instance.
+/// 1. TERM_PROGRAM 环境变量为非空值。此时认为 Ghostty 是从图形终端会话中启动的，
+/// 用户希望得到一个独立实例。
 ///
-/// 2. Any CLI arguments exist. In this case, we assume you are passing
-/// custom Ghostty configuration. Single instance mode inherits the
-/// configuration from when it was launched, so we must disable single
-/// instance to load the new configuration.
+/// 2. 存在任何命令行参数。此时认为用户在传入自定义的 Ghostty 配置。单实例模式会沿用
+/// 启动时的配置，因此必须禁用单实例才能加载新配置。
 ///
-/// If either of these scenarios is producing a false positive, you can
-/// set this configuration explicitly to the behavior you want.
+/// 若上述任一场景产生了误判，可显式把该配置设为所需的行为。
 ///
-/// The pre-1.2 option `desktop` has been deprecated. Please replace
-/// this with `detect`.
+/// 1.2 之前的选项 `desktop` 已废弃，请改用 `detect`。
 ///
-/// The default value is `detect`.
+/// 默认值为 `detect`。
 ///
-/// Note that debug builds of Ghostty have a separate single-instance ID
-/// so you can test single instance without conflicting with release builds.
+/// 注意，Ghostty 的调试构建使用独立的单实例 ID，因此可以在不与发布构建冲突的情况下
+/// 测试单实例行为。
 @"gtk-single-instance": GtkSingleInstance = .default,
 
-/// When enabled, the full GTK titlebar is displayed instead of your window
-/// manager's simple titlebar. The behavior of this option will vary with your
-/// window manager.
+/// 启用后会显示完整的 GTK 标题栏，而非窗口管理器的简易标题栏。该选项的具体表现因窗口
+/// 管理器而异。
 ///
-/// This option does nothing when `window-decoration` is none or when running
-/// under macOS.
+/// 当 `window-decoration` 为 none 时，或在 macOS 下运行时，该选项无效。
 @"gtk-titlebar": bool = true,
 
-/// Determines the side of the screen that the GTK tab bar will stick to.
-/// Top, bottom, and hidden are supported. The default is top.
+/// 决定 GTK 标签栏吸附在屏幕的哪一侧。支持 top、bottom 和 hidden，默认值为 top。
 ///
-/// When `hidden` is set, a tab button displaying the number of tabs will appear
-/// in the title bar. It has the ability to open a tab overview for displaying
-/// tabs. Alternatively, you can use the `toggle_tab_overview` action in a
-/// keybind if your window doesn't have a title bar, or you can switch tabs
-/// with keybinds.
+/// 设为 `hidden` 时，标题栏中会出现一个显示标签页数量的按钮，可用它打开标签页总览以
+/// 查看各标签页。此外，若窗口没有标题栏，可把 `toggle_tab_overview` 动作绑定到快捷键，
+/// 也可以直接用快捷键切换标签页。
 @"gtk-tabs-location": GtkTabsLocation = .top,
 
-/// If this is `true`, the titlebar will be hidden when the window is maximized,
-/// and shown when the titlebar is unmaximized. GTK only.
+/// 若为 `true`，窗口最大化时隐藏标题栏，取消最大化时重新显示。仅限 GTK。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"gtk-titlebar-hide-when-maximized": bool = false,
 
-/// Determines the appearance of the top and bottom bars tab bar.
+/// 决定顶部与底部标签栏的外观。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///  * `flat` - Top and bottom bars are flat with the terminal window.
-///  * `raised` - Top and bottom bars cast a shadow on the terminal area.
-///  * `raised-border` - Similar to `raised` but the shadow is replaced with a
-///    more subtle border.
+///  * `flat` - 顶部与底部栏与终端窗口齐平。
+///  * `raised` - 顶部与底部栏在终端区域上投下阴影。
+///  * `raised-border` - 与 `raised` 类似，但阴影替换为更含蓄的边框。
 @"gtk-toolbar-style": GtkToolbarStyle = .raised,
 
-/// The style of the GTK titlebar. Available values are `native` and `tabs`.
+/// GTK 标题栏的样式。可用取值为 `native` 和 `tabs`。
 ///
-/// The `native` titlebar style is a traditional titlebar with a title, a few
-/// buttons and window controls. A separate tab bar will show up below the
-/// titlebar if you have multiple tabs open in the window.
+/// `native` 标题栏样式是传统标题栏，含标题、若干按钮和窗口控件。若窗口中打开了多个
+/// 标签页，标题栏下方会另外出现一条标签栏。
 ///
-/// The `tabs` titlebar merges the tab bar and the traditional titlebar.
-/// This frees up vertical space on your screen if you use multiple tabs. One
-/// limitation of the `tabs` titlebar is that you cannot drag the titlebar
-/// by the titles any longer (as they are tab titles now). Other areas of the
-/// `tabs` title bar can be used to drag the window around.
+/// `tabs` 标题栏把标签栏与传统标题栏合二为一。使用多标签页时可节省屏幕纵向空间。
+/// `tabs` 标题栏的一个限制是不能再通过标题拖动标题栏（因为它们现在是标签页标题），
+/// 但可以用 `tabs` 标题栏的其他区域拖动窗口。
 ///
-/// The default style is `native`.
+/// 默认样式为 `native`。
 @"gtk-titlebar-style": GtkTitlebarStyle = .native,
 
-/// If `true` (default), then the Ghostty GTK tabs will be "wide." Wide tabs
-/// are the new typical Gnome style where tabs fill their available space.
-/// If you set this to `false` then tabs will only take up space they need,
-/// which is the old style.
+/// 若为 `true`（默认值），Ghostty GTK 标签页会采用“宽”样式。宽标签页是新的典型
+/// GNOME 风格，标签页会填满可用空间。若设为 `false`，标签页只占用所需空间，即旧样式。
 @"gtk-wide-tabs": bool = true,
 
-/// If `true` (default), then two-finger horizontal scrolling on a touchpad
-/// will switch between tabs. Scrolling left goes to the next tab and
-/// scrolling right goes to the previous tab. Set this to `false` to
-/// disable this behavior.
+/// 若为 `true`（默认值），在触控板上双指水平滚动可切换标签页。向左滚动切到下一个标签
+/// 页，向右滚动切到上一个标签页。设为 `false` 可禁用该行为。
 ///
-/// Available since 1.4.0.
+/// 自 1.4.0 起可用。
 @"gtk-horizontal-tab-scroll": bool = true,
 
-/// Custom CSS files to be loaded.
+/// 要加载的自定义 CSS 文件。
 ///
-/// GTK CSS documentation can be found at the following links:
+/// GTK CSS 文档见以下链接：
 ///
-///   * https://docs.gtk.org/gtk4/css-overview.html - An overview of GTK CSS.
-///   * https://docs.gtk.org/gtk4/css-properties.html - A comprehensive list
-///     of supported CSS properties.
+///   * https://docs.gtk.org/gtk4/css-overview.html - GTK CSS 概览。
+///   * https://docs.gtk.org/gtk4/css-properties.html - 受支持 CSS 属性的完整列表。
 ///
-/// Launch Ghostty with `env GTK_DEBUG=interactive ghostty` to tweak Ghostty's
-/// CSS in real time using the GTK Inspector. Errors in your CSS files would
-/// also be reported in the terminal you started Ghostty from. See
-/// https://developer.gnome.org/documentation/tools/inspector.html for more
-/// information about the GTK Inspector.
+/// 用 `env GTK_DEBUG=interactive ghostty` 启动 Ghostty，即可通过 GTK Inspector 实时
+/// 调整 Ghostty 的 CSS。CSS 文件中的错误也会在启动 Ghostty 的那个终端里报告。关于
+/// GTK Inspector 的更多信息，参见
+/// https://developer.gnome.org/documentation/tools/inspector.html。
 ///
-/// This configuration can be repeated multiple times to load multiple files.
-/// Prepend a ? character to the file path to suppress errors if the file does
-/// not exist. If you want to include a file that begins with a literal ?
-/// character, surround the file path in double quotes (").
-/// The file size limit for a single stylesheet is 5MiB.
+/// 该配置可重复多次以加载多个文件。在文件路径前加上 ? 字符，可在文件不存在时不报错。
+/// 若要引入以字面量 ? 开头的文件，请把文件路径用双引号（"）括起来。
+/// 单个样式表的文件大小上限为 5MiB。
 ///
-/// Available since: 1.1.0
+/// 自 1.1.0 起可用。
 @"gtk-custom-css": RepeatablePath = .{},
 
-/// If `true` (default), applications running in the terminal can show desktop
-/// notifications using certain escape sequences such as OSC 9 or OSC 777.
+/// 若为 `true`（默认值），终端中运行的程序可通过 OSC 9 或 OSC 777 等转义序列显示桌面
+/// 通知。
 @"desktop-notifications": bool = true,
 
-/// If `true` (default), applications running in the terminal can show
-/// graphical progress bars using the ConEmu OSC 9;4 escape sequence.
-/// If `false`, progress bar sequences are silently ignored.
+/// 若为 `true`（默认值），终端中运行的程序可通过 ConEmu 的 OSC 9;4 转义序列显示图形化
+/// 进度条。若为 `false`，进度条序列会被静默忽略。
 @"progress-style": bool = true,
 
-/// Modifies the color used for bold text in the terminal.
+/// 修改终端中粗体文本所用的颜色。
 ///
-/// This can be set to a specific color, using the same format as
-/// `background` or `foreground` (e.g. `#RRGGBB` but other formats
-/// are also supported; see the aforementioned documentation). If a
-/// specific color is set, this color will always be used for the default
-/// bold text color. It will set the rest of the bold colors to `bright`.
+/// 该项可设为具体颜色，格式与 `background` 或 `foreground` 相同（例如 `#RRGGBB`，
+/// 也支持其他格式，参见前述文档）。若设为具体颜色，则该颜色始终用作默认的粗体文本
+/// 颜色，其余粗体颜色会被设为 `bright`。
 ///
-/// This can also be set to `bright`, which uses the bright color palette
-/// for bold text. For example, if the text is red, then the bold will
-/// use the bright red color. The terminal palette is set with `palette`
-/// but can also be overridden by the terminal application itself using
-/// escape sequences such as OSC 4. (Since Ghostty 1.2.0, the previous
-/// configuration `bold-is-bright` is deprecated and replaced by this
-/// usage).
+/// 该项也可设为 `bright`，即对粗体文本使用高亮色调色板。例如文本为红色时，粗体会使用
+/// 亮红色。终端调色板由 `palette` 设置，也可由终端程序自身通过 OSC 4 等转义序列覆盖。
+/// （自 Ghostty 1.2.0 起，此前的配置 `bold-is-bright` 已废弃，由该用法取代。）
 ///
-/// Available since Ghostty 1.2.0.
+/// 自 Ghostty 1.2.0 起可用。
 @"bold-color": ?BoldColor = null,
 
-/// The opacity level (opposite of transparency) of the faint text. A value of
-/// 1 is fully opaque and a value of 0 is fully transparent. A value less than 0
-/// or greater than 1 will be clamped to the nearest valid value.
+/// 弱化（faint）文本的不透明度（透明度的反面）。取值为 1 表示完全不透明，取值为 0
+/// 表示完全透明。小于 0 或大于 1 的取值会被钳制到最接近的有效值。
 ///
-/// Available since Ghostty 1.2.0.
+/// 自 Ghostty 1.2.0 起可用。
 @"faint-opacity": f64 = 0.5,
 
-/// This will be used to set the `TERM` environment variable.
-/// HACK: We set this with an `xterm` prefix because vim uses that to enable key
-/// protocols (specifically this will enable `modifyOtherKeys`), among other
-/// features. An option exists in vim to modify this: `:set
-/// keyprotocol=ghostty:kitty`, however a bug in the implementation prevents it
-/// from working properly. https://github.com/vim/vim/pull/13211 fixes this.
+/// 该值将用于设置 `TERM` 环境变量。
+/// 取巧之处：之所以带 `xterm` 前缀，是因为 vim 据此启用按键协议（具体来说会启用
+/// `modifyOtherKeys`）及其他特性。vim 中存在一个用于修改该行为的选项：
+/// `:set keyprotocol=ghostty:kitty`，但其实现中的一个缺陷导致该选项无法正常工作。
+/// https://github.com/vim/vim/pull/13211 修复了该问题。
 term: []const u8 = "xterm-ghostty",
 
-/// String to send when we receive `ENQ` (`0x05`) from the command that we are
-/// running. Defaults to an empty string if not set.
+/// 收到所运行命令发来的 `ENQ`（`0x05`）时要回送的字符串。若未设置，默认为空字符串。
 @"enquiry-response": []const u8 = "",
 
-/// Configures the low-level API to use for async IO, eventing, etc.
+/// 配置用于异步 IO、事件处理等的底层 API。
 ///
-/// Most users should leave this set to `auto`. This will automatically detect
-/// scenarios where APIs may not be available (for example `io_uring` on
-/// certain hardened kernels) and fall back to a different API. However, if
-/// you want to force a specific backend for any reason, you can set this
-/// here.
+/// 多数用户应保持 `auto`。该取值会自动识别某些 API 不可用的场景（例如某些加固内核上
+/// 的 `io_uring`）并回退到其他 API。不过若出于任何原因需要强制指定某个后端，可在此
+/// 设置。
 ///
-/// Based on various benchmarks, we haven't found a statistically significant
-/// difference between the backends with regards to memory, CPU, or latency.
-/// The choice of backend is more about compatibility and features.
+/// 根据多项基准测试，各后端在内存、CPU 和延迟方面没有统计学上的显著差异。后端的选择
+/// 更多关乎兼容性与特性。
 ///
-/// Available options:
+/// 可用选项：
 ///
-///   * `auto` - Automatically choose the best backend for the platform
-///     based on available options.
-///   * `epoll` - Use the `epoll` API
-///   * `io_uring` - Use the `io_uring` API
+///   * `auto` - 根据可用选项自动为该平台选择最佳后端。
+///   * `epoll` - 使用 `epoll` API
+///   * `io_uring` - 使用 `io_uring` API
 ///
-/// If the selected backend is not available on the platform, Ghostty will
-/// fall back to an automatically chosen backend that is available.
+/// 若所选后端在该平台上不可用，Ghostty 会回退到一个自动选定的可用后端。
 ///
-/// Changing this value requires a full application restart to take effect.
+/// 更改该值需要完全重启应用才能生效。
 ///
-/// This is only supported on Linux, since this is the only platform
-/// where we have multiple options. On macOS, we always use `kqueue`.
+/// 该配置仅在 Linux 上受支持，因为只有该平台存在多种选择。在 macOS 上始终使用
+/// `kqueue`。
 ///
-/// Available since: 1.2.0
+/// 自 1.2.0 起可用。
 @"async-backend": AsyncBackend = .auto,
 
-/// Control the auto-update functionality of Ghostty. This is only supported
-/// on macOS currently, since Linux builds are distributed via package
-/// managers that are not centrally controlled by Ghostty.
+/// 控制 Ghostty 的自动更新功能。目前仅在 macOS 上受支持，因为 Linux 构建通过并非由
+/// Ghostty 集中管控的包管理器分发。
 ///
-/// Checking or downloading an update does not send any information to
-/// the project beyond standard network information mandated by the
-/// underlying protocols. To put it another way: Ghostty doesn't explicitly
-/// add any tracking to the update process. The update process works by
-/// downloading information about the latest version and comparing it
-/// client-side to the current version.
+/// 检查或下载更新时，除底层协议本身要求的标准网络信息外，不会向本项目发送任何信息。
+/// 换句话说：Ghostty 没有在更新流程中额外加入任何追踪。更新流程的做法是下载最新版本
+/// 的信息，并在客户端与当前版本比对。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///  * `off` - Disable auto-updates.
-///  * `check` - Check for updates and notify the user if an update is
-///    available, but do not automatically download or install the update.
-///  * `download` - Check for updates, automatically download the update,
-///    notify the user, but do not automatically install the update.
+///  * `off` - 禁用自动更新。
+///  * `check` - 检查更新并在有可用更新时通知用户，但不自动下载或安装更新。
+///  * `download` - 检查更新、自动下载更新并通知用户，但不自动安装更新。
 ///
-/// If unset, we defer to Sparkle's default behavior, which respects the
-/// preference stored in the standard user defaults (`defaults(1)`).
+/// 若未设置，则沿用 Sparkle 的默认行为，即遵循标准用户默认设置（`defaults(1)`）中
+/// 保存的偏好。
 ///
-/// Changing this value at runtime works after a small delay.
+/// 在运行时更改该值会在短暂延迟后生效。
 @"auto-update": ?AutoUpdate = null,
 
-/// The release channel to use for auto-updates.
+/// 自动更新所使用的发布通道。
 ///
-/// The default value of this matches the release channel of the currently
-/// running Ghostty version. If you download a pre-release version of Ghostty
-/// then this will be set to `tip` and you will receive pre-release updates.
-/// If you download a stable version of Ghostty then this will be set to
-/// `stable` and you will receive stable updates.
+/// 该项的默认值与当前运行的 Ghostty 版本所属的发布通道一致。若下载的是 Ghostty 的
+/// 预发布版本，该项会被设为 `tip`，从而接收预发布更新；若下载的是稳定版本，该项会被
+/// 设为 `stable`，从而接收稳定版更新。
 ///
-/// Valid values are:
+/// 有效值为：
 ///
-///  * `stable` - Stable, tagged releases such as "1.0.0".
-///  * `tip` - Pre-release versions generated from each commit to the
-///    main branch. This is the version that was in use during private
-///    beta testing by thousands of people. It is generally stable but
-///    will likely have more bugs than the stable channel.
+///  * `stable` - 打了标签的稳定发布版本，例如 "1.0.0"。
+///  * `tip` - 由主分支每次提交生成的预发布版本。数千人参与的私有 Beta 测试期间用的
+///    正是该版本。它总体上稳定，但缺陷很可能多于稳定通道。
 ///
-/// Changing this configuration requires a full restart of
-/// Ghostty to take effect.
+/// 更改该配置需要完全重启 Ghostty 才能生效。
 ///
-/// This only works on macOS since only macOS has an auto-update feature.
+/// 该配置仅在 macOS 上有效，因为只有 macOS 具备自动更新功能。
 @"auto-update-channel": ?build_config.ReleaseChannel = null,
 
 /// This is set by the CLI parser for deinit.
