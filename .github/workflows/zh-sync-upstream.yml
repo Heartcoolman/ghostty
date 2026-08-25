@@ -86,8 +86,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # gh 在 fork 里默认把 issue 操作指向上游父仓库，必须显式限定本仓库。
           # 上一轮没处理完就不再往前跟，否则每周都会因为同一批冲突重复开 issue
-          EXISTING="$(gh issue list --state open --limit 50 \
+          EXISTING="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 50 \
             --json number,title \
             --jq '[.[] | select(.title | startswith("同步上游 "))] | .[0].number // empty')"
           if [ -n "$EXISTING" ]; then
@@ -166,7 +167,7 @@ jobs:
             echo
             echo "关闭本 issue 后，下一轮定时同步才会继续往前跟。"
           } > /tmp/body.md
-          gh issue create --title "同步上游 ${REF}@${SHA}：rebase 干净，待验证发布" --body-file /tmp/body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "同步上游 ${REF}@${SHA}：rebase 干净，待验证发布" --body-file /tmp/body.md
 
       - name: rebase 冲突，开 issue
         if: steps.rebase.outputs.result == 'conflict'
@@ -204,4 +205,4 @@ jobs:
             echo
             echo "关闭本 issue 后，下一轮定时同步才会继续往前跟。"
           } > /tmp/body.md
-          gh issue create --title "同步上游 ${REF}@${SHA}：rebase 冲突待处理" --body-file /tmp/body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "同步上游 ${REF}@${SHA}：rebase 冲突待处理" --body-file /tmp/body.md
