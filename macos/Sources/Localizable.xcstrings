@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "strings": {
     "%@": {},
+    "%@ is attempting to read from the clipboard.\nThe current clipboard contents are shown below.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在尝试读取剪贴板。\n当前剪贴板内容如下所示。"
+          }
+        }
+      }
+    },
+    "%@ is attempting to write to the clipboard.\nThe content to write is shown below.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 正在尝试写入剪贴板。\n将要写入的内容如下所示。"
+          }
+        }
+      }
+    },
     "%lld%%": {},
     "-/%llu": {},
     "0": {},
@@ -105,7 +125,18 @@
         }
       }
     },
+    "An application": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "某个应用"
+          }
+        }
+      }
+    },
     "An application is attempting to read from the clipboard.\nThe current clipboard contents are shown below.": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -116,6 +147,7 @@
       }
     },
     "An application is attempting to write to the clipboard.\nThe content to write is shown below.": {
+      "extractionState": "stale",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1820,12 +1852,6 @@
     },
     "Remember my decision for %lld days": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记住我的决定 %lld 天"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1843,17 +1869,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记住我的决定 %lld 天"
+          }
         }
       }
     },
     "Remember my decision for %lld hours": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记住我的决定 %lld 小时"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1871,17 +1897,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记住我的决定 %lld 小时"
+          }
         }
       }
     },
     "Remember my decision for %lld minutes": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记住我的决定 %lld 分钟"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1899,17 +1925,17 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记住我的决定 %lld 分钟"
+          }
         }
       }
     },
     "Remember my decision for %lld seconds": {
       "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "记住我的决定 %lld 秒"
-          }
-        },
         "en": {
           "variations": {
             "plural": {
@@ -1927,6 +1953,12 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记住我的决定 %lld 秒"
+          }
         }
       }
     },
@@ -1936,6 +1968,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "记住我的决定一天"
+          }
+        }
+      }
+    },
+    "Remember this choice for the session": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本次会话中记住此选择"
           }
         }
       }
