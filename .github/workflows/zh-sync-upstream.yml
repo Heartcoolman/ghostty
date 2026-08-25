@@ -1,0 +1,184 @@
+#
+# 每周把汉化分支跟到上游最新的正式发布 tag 上，结果以 issue 形式落地。
+#
+# 行为与 tools/sync-upstream.sh 一致，区别在于不直接改动默认分支：
+#   - 上游没有更新的 tag        安静跳过
+#   - rebase 干净               推到 sync/<tag> 分支，开 issue 说明待验证发布
+#   - rebase 冲突               不推任何东西，开 issue 附冲突文件与处理顺序
+#
+# 定时事件只在默认分支的最新提交上触发，本文件必须留在默认分支。
+# 仓库连续 60 天无活动时 GitHub 会自动停用定时任务，届时需在 Actions 页面恢复。
+#
+name: 同步上游
+
+on:
+  schedule:
+    # 每周一 04:00（北京时间）
+    - cron: "0 20 * * 0"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "指定上游 tag（留空取最新正式发布）"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: zh-sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出汉化分支
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: 拉取上游
+        run: |
+          git remote add upstream https://github.com/ghostty-org/ghostty.git
+          git fetch upstream --tags --prune --quiet
+
+      - name: 确定目标 tag
+        id: target
+        run: |
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            # 只取形如 v1.2.3 的正式发布 tag，跳过 rc / beta 之类
+            TAG="$(git tag --sort=-creatordate | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "找不到上游发布 tag" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          # 当前分支基于上游 main，位置常常比最新发布 tag 更靠前。这种情况下
+          # rebase 过去等于回退代码，必须跳过。
+          if git merge-base --is-ancestor "$TAG" HEAD; then
+            echo "已包含 $TAG，领先 $(git rev-list --count "$TAG..HEAD") 个提交，无需同步"
+            echo "todo=skip" >> "$GITHUB_OUTPUT"
+          else
+            echo "todo=rebase" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 检查同一 tag 是否已有未关闭的 issue
+        id: dedupe
+        if: steps.target.outputs.todo == 'rebase'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          EXISTING="$(gh issue list --state open --limit 50 \
+            --json number,title \
+            --jq "[.[] | select(.title | contains(\"$TAG\"))] | .[0].number // empty")"
+          if [ -n "$EXISTING" ]; then
+            echo "已有 issue #$EXISTING 跟踪 $TAG，跳过"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: rebase 到目标 tag
+        id: rebase
+        if: steps.target.outputs.todo == 'rebase' && steps.dedupe.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BASE="$(git rev-parse --short HEAD)"
+          BRANCH="sync/${TAG}"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+
+          if git checkout -B "$BRANCH" && git rebase "$TAG"; then
+            echo "result=clean" >> "$GITHUB_OUTPUT"
+            git push --force-with-lease origin "$BRANCH"
+          else
+            git diff --name-only --diff-filter=U > /tmp/conflicts.txt || true
+            git rebase --abort || true
+            echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 检查汉化覆盖率
+        id: coverage
+        if: steps.rebase.outputs.result == 'clean'
+        run: |
+          {
+            python3 tools/check-config-translation.py || true
+            echo
+            for f in po/zh_CN.po po/zh_TW.po; do
+              printf '%-16s ' "$f"
+              msgfmt --statistics -o /dev/null "$f" 2>&1 || true
+            done
+          } > /tmp/coverage.txt
+          cat /tmp/coverage.txt
+
+      - name: rebase 干净，开 issue 待验证发布
+        if: steps.rebase.outputs.result == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.target.outputs.tag }}
+          BRANCH: ${{ steps.rebase.outputs.branch }}
+          BASE: ${{ steps.rebase.outputs.base }}
+        run: |
+          {
+            echo "上游发布了 \`$TAG\`，汉化提交已无冲突地 rebase 到该 tag，结果在分支 \`$BRANCH\`。"
+            echo
+            echo "同步前的默认分支位于 \`$BASE\`，未被改动。"
+            echo
+            echo "## 汉化覆盖率"
+            echo
+            echo '```'
+            cat /tmp/coverage.txt
+            echo '```'
+            echo
+            echo "## 待办"
+            echo
+            echo "1. 若上面报了漏翻，补 \`src/config/docs_zh_CN.zig\`"
+            echo "2. 上游若新增界面文案，重新同步 String Catalog："
+            echo "   \`xcrun xcstringstool sync macos/Sources/Localizable.xcstrings --stringsdata ...\`"
+            echo "3. 本地验证构建后把默认分支快进到 \`$BRANCH\`"
+            echo "4. 运行「发布汉化版」workflow 出新版本"
+          } > /tmp/body.md
+          gh issue create --title "同步上游 $TAG：rebase 干净，待验证发布" --body-file /tmp/body.md
+
+      - name: rebase 冲突，开 issue
+        if: steps.rebase.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.target.outputs.tag }}
+          BASE: ${{ steps.rebase.outputs.base }}
+        run: |
+          {
+            echo "上游发布了 \`$TAG\`，自动 rebase 撞到冲突，已回滚，仓库未被改动（默认分支仍在 \`$BASE\`）。"
+            echo
+            echo "## 冲突文件"
+            echo
+            echo '```'
+            cat /tmp/conflicts.txt
+            echo '```'
+            echo
+            echo "## 本地处理"
+            echo
+            echo '```'
+            echo "tools/sync-upstream.sh $TAG"
+            echo '```'
+            echo
+            echo "按下面的顺序解冲突："
+            echo
+            echo "- \`po/*.po\`：冲突通常是行号注释。解完跑 \`msgfmt --check --statistics -o /dev/null po/zh_CN.po\`"
+            echo "- \`macos/**/*.swift\`：上游改了被 \`String(localized:)\` 包过的行，保留上游逻辑并重新包回去"
+            echo "- \`macos/Ghostty-Info.plist\`：只保留自己的 \`SUPublicEDKey\`，其余跟上游"
+            echo "- \`UpdateDelegate.swift\`：只保留自己的 \`feedURLString\`，其余跟上游"
+            echo
+            echo "解完后运行「发布汉化版」workflow 出新版本。"
+          } > /tmp/body.md
+          gh issue create --title "同步上游 $TAG：rebase 冲突待处理" --body-file /tmp/body.md
