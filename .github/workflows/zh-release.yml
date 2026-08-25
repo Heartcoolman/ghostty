@@ -1,0 +1,201 @@
+#
+# 构建汉化版并发布成 GitHub Release，客户端的 Sparkle 更新源就取自这里。
+#
+# 与 tools/release-zh.sh 做同一件事，区别在于跑在 GitHub 托管的 macOS runner 上：
+# 上游的发布 workflow 依赖 nix 与 Namespace 自建 runner，本 fork 用不了，
+# 因此 Zig 直接从 ziglang.org 取，版本跟随 build.zig.zon 的 minimum_zig_version。
+#
+# 更新源地址必须与 UpdateDelegate.swift 中的 feedURLString 一致：
+#   https://github.com/Heartcoolman/ghostty/releases/latest/download/appcast.xml
+# 因此本 Release 不能标成 prerelease，否则 latest 指向别处，客户端取不到。
+#
+name: 发布汉化版
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*-zh"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zh-release
+  cancel-in-progress: false
+
+env:
+  SPARKLE_VERSION: "2.9.0"
+  DOWNLOAD_PREFIX: "https://github.com/Heartcoolman/ghostty/releases/latest/download/"
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 构建号取提交数，必须有完整历史
+          fetch-depth: 0
+
+      - name: 校验 EdDSA 私钥已配置
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "缺少 SPARKLE_ED_PRIVATE_KEY secret，appcast 无法签名" >&2
+            exit 1
+          fi
+
+      - name: 选择 Xcode
+        run: |
+          # 工程需要 Xcode 26 及以上，runner 镜像里的版本会变，取最新的一个
+          XCODE="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)"
+          [ -n "$XCODE" ] || XCODE="/Applications/Xcode.app"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: 安装 Zig
+        run: |
+          VERSION="$(awk -F'"' '/minimum_zig_version/{print $2; exit}' build.zig.zon)"
+          case "$(uname -m)" in
+            arm64) ARCH=aarch64 ;;
+            x86_64) ARCH=x86_64 ;;
+            *) echo "未知架构 $(uname -m)" >&2; exit 1 ;;
+          esac
+          NAME="zig-${ARCH}-macos-${VERSION}"
+          SHA="$(curl -fsSL https://ziglang.org/download/index.json \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['$VERSION']['$ARCH-macos']['shasum'])")"
+          curl -fsSL "https://ziglang.org/download/${VERSION}/${NAME}.tar.xz" -o zig.tar.xz
+          echo "$SHA  zig.tar.xz" | shasum -a 256 -c -
+          mkdir -p "$HOME/zig"
+          tar -xf zig.tar.xz -C "$HOME/zig" --strip-components=1
+          rm zig.tar.xz
+          echo "$HOME/zig" >> "$GITHUB_PATH"
+
+      - name: 安装 gettext
+        run: |
+          # src/build/GhosttyI18n.zig 调 msgfmt 编译 po 文件
+          brew list gettext >/dev/null 2>&1 || brew install gettext
+          echo "$(brew --prefix gettext)/bin" >> "$GITHUB_PATH"
+
+      - name: 安装 Sparkle 工具
+        run: |
+          mkdir -p .action/sparkle
+          cd .action/sparkle
+          curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip" -o sparkle.zip
+          unzip -q sparkle.zip
+          echo "$(pwd)/bin" >> "$GITHUB_PATH"
+
+      - name: 确定版本号
+        id: version
+        run: |
+          VERSION="$(awk -F'"' '/\.version = /{print $2; exit}' build.zig.zon | sed 's/-dev$//')"
+          [ -n "$VERSION" ] || { echo "无法从 build.zig.zon 解析版本号" >&2; exit 1; }
+          # 构建号取提交数，跟上游后必然增大，满足 Sparkle 要求的单调递增
+          BUILD="$(git rev-list --count HEAD)"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v${VERSION}-${BUILD}-zh"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "版本 $VERSION（build $BUILD），tag $TAG"
+
+      - name: 构建 GhosttyKit
+        run: |
+          zig build \
+            -Doptimize=ReleaseFast \
+            -Demit-macos-app=false \
+            -Demit-xcframework=true
+
+      # 工程里的 MARKETING_VERSION / CURRENT_PROJECT_VERSION 是占位值（0.1 / 1），
+      # 官方在 CI 里用构建参数覆盖。这里必须照做：Sparkle 靠 CFBundleVersion 判断
+      # 有没有新版本，如果它恒为 1，客户端永远检测不到更新。
+      #
+      # 注意：签名之后绝不能再改 Info.plist。代码签名覆盖 Info.plist，任何改写都会
+      # 让签名失效，generate_appcast 会以 errSecCSInfoPlistFailed(-67030) 拒收整个包。
+      # 版本号靠构建参数注入，发生在签名之前，是安全的。
+      - name: 构建 Ghostty.app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          cd macos
+          xcodebuild -target Ghostty -configuration ReleaseLocal \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD"
+
+      - name: 校验产物
+        env:
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          APP="macos/build/ReleaseLocal/Ghostty.app"
+          [ -d "$APP" ] || { echo "构建产物不存在: $APP" >&2; exit 1; }
+
+          ACTUAL="$(plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")"
+          if [ "$ACTUAL" != "$BUILD" ]; then
+            echo "CFBundleVersion 注入失败（期望 ${BUILD}，实际 ${ACTUAL}）" >&2
+            exit 1
+          fi
+
+          # 汉化资源必须在，否则等于发了个英文版
+          [ -d "$APP/Contents/Resources/zh-Hans.lproj" ] \
+            || { echo "产物缺少 zh-Hans.lproj，汉化未打包进去" >&2; exit 1; }
+
+          # 客户端靠 SUPublicEDKey 校验更新包，必须是本 fork 的公钥
+          plutil -extract SUPublicEDKey raw "$APP/Contents/Info.plist"
+
+          codesign -dv "$APP" 2>&1 | grep -q "Signature=adhoc" \
+            || echo "提示：签名不是 adhoc，确认符合预期"
+
+      - name: 打包
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          mkdir -p dist
+          # ditto 保留代码签名与扩展属性，用 zip 命令会破坏签名
+          ditto -c -k --sequesterRsrc --keepParent \
+            "macos/build/ReleaseLocal/Ghostty.app" \
+            "dist/Ghostty-${VERSION}-${BUILD}.zip"
+
+      - name: 签名并生成 appcast
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > eddsa.key
+          trap 'rm -f eddsa.key' EXIT
+          generate_appcast \
+            --ed-key-file eddsa.key \
+            --download-url-prefix "$DOWNLOAD_PREFIX" \
+            --link "https://github.com/Heartcoolman/ghostty" \
+            -o dist/appcast.xml \
+            dist
+          cat dist/appcast.xml
+
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          {
+            echo "Ghostty $VERSION 汉化版（build $BUILD）"
+            echo
+            echo "- 上游基点：\`$(git rev-parse --short HEAD)\`"
+            echo "- 已安装的旧版本会通过应用内更新自动取到本版本"
+            echo
+            echo "包为 adhoc 签名，首次安装需在「系统设置 → 隐私与安全性」中放行。"
+          } > notes.md
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file notes.md \
+            --latest \
+            "dist/Ghostty-${VERSION}-${BUILD}.zip" \
+            "dist/appcast.xml"
