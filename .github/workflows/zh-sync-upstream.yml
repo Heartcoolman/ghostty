@@ -1,9 +1,13 @@
 #
-# 每周把汉化分支跟到上游最新的正式发布 tag 上，结果以 issue 形式落地。
+# 每周把汉化提交跟到上游主干上，结果以 issue 形式落地。
 #
-# 行为与 tools/sync-upstream.sh 一致，区别在于不直接改动默认分支：
-#   - 上游没有更新的 tag        安静跳过
-#   - rebase 干净               推到 sync/<tag> 分支，开 issue 说明待验证发布
+# 跟 main 而不是正式 tag：正式 tag 的节奏远慢于主干，跟 tag 会长期拿不到新功能。
+# 代价是上游主干改动频繁，rebase 撞冲突的概率显著高于跟 tag。
+#
+# 不直接改动默认分支：
+#   - 上游没有新提交            安静跳过
+#   - 已有未关闭的同步 issue    跳过，等上一轮处理完再继续
+#   - rebase 干净               推到 sync/main 分支，开 issue 说明待验证发布
 #   - rebase 冲突               不推任何东西，开 issue 附冲突文件与处理顺序
 #
 # 定时事件只在默认分支的最新提交上触发，本文件必须留在默认分支。
@@ -17,8 +21,8 @@ on:
     - cron: "0 20 * * 0"
   workflow_dispatch:
     inputs:
-      tag:
-        description: "指定上游 tag（留空取最新正式发布）"
+      ref:
+        description: "上游 ref，可填分支名或 tag（留空取 main）"
         required: false
         type: string
 
@@ -45,60 +49,71 @@ jobs:
           git remote add upstream https://github.com/ghostty-org/ghostty.git
           git fetch upstream --tags --prune --quiet
 
-      - name: 确定目标 tag
+      - name: 确定目标提交
         id: target
         run: |
-          TAG="${{ inputs.tag }}"
-          if [ -z "$TAG" ]; then
-            # 只取形如 v1.2.3 的正式发布 tag，跳过 rc / beta 之类
-            TAG="$(git tag --sort=-creatordate | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
+          REF="${{ inputs.ref }}"
+          [ -n "$REF" ] || REF="main"
+
+          # 先按分支解析，解析不到再按 tag 解析，这样同一个入口能同时接受两者
+          TARGET="upstream/${REF}"
+          if ! git rev-parse --verify --quiet "$TARGET" >/dev/null; then
+            TARGET="$REF"
           fi
-          if [ -z "$TAG" ]; then
-            echo "找不到上游发布 tag" >&2
+          if ! git rev-parse --verify --quiet "$TARGET" >/dev/null; then
+            echo "上游没有 $REF" >&2
             exit 1
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-          # 当前分支基于上游 main，位置常常比最新发布 tag 更靠前。这种情况下
-          # rebase 过去等于回退代码，必须跳过。
-          if git merge-base --is-ancestor "$TAG" HEAD; then
-            echo "已包含 $TAG，领先 $(git rev-list --count "$TAG..HEAD") 个提交，无需同步"
+          SHA="$(git rev-parse --short "$TARGET")"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "$TARGET" HEAD; then
+            echo "已包含 ${REF}@${SHA}，无需同步"
             echo "todo=skip" >> "$GITHUB_OUTPUT"
           else
+            NEW="$(git rev-list --count "HEAD..$TARGET")"
+            echo "上游 ${REF}@${SHA} 有 $NEW 个提交尚未纳入"
+            echo "new=$NEW" >> "$GITHUB_OUTPUT"
             echo "todo=rebase" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 检查同一 tag 是否已有未关闭的 issue
+      - name: 检查是否已有未关闭的同步 issue
         id: dedupe
         if: steps.target.outputs.todo == 'rebase'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.target.outputs.tag }}
         run: |
+          # 上一轮没处理完就不再往前跟，否则每周都会因为同一批冲突重复开 issue
           EXISTING="$(gh issue list --state open --limit 50 \
             --json number,title \
-            --jq "[.[] | select(.title | contains(\"$TAG\"))] | .[0].number // empty")"
+            --jq '[.[] | select(.title | startswith("同步上游 "))] | .[0].number // empty')"
           if [ -n "$EXISTING" ]; then
-            echo "已有 issue #$EXISTING 跟踪 $TAG，跳过"
+            echo "已有 issue #$EXISTING 未关闭，本轮跳过"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: rebase 到目标 tag
+      - name: rebase 到目标提交
         id: rebase
         if: steps.target.outputs.todo == 'rebase' && steps.dedupe.outputs.skip == 'false'
         env:
-          TAG: ${{ steps.target.outputs.tag }}
+          TARGET: ${{ steps.target.outputs.target }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BASE="$(git rev-parse --short HEAD)"
-          BRANCH="sync/${TAG}"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
 
-          if git checkout -B "$BRANCH" && git rebase "$TAG"; then
+          # 固定分支名。只有本 workflow 写它，且仅在没有未关闭 issue 时才会推，
+          # 因此不会覆盖正在处理中的一轮结果。
+          BRANCH="sync/main"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+          if git checkout -B "$BRANCH" && git rebase "$TARGET"; then
             echo "result=clean" >> "$GITHUB_OUTPUT"
             git push --force-with-lease origin "$BRANCH"
           else
@@ -108,7 +123,6 @@ jobs:
           fi
 
       - name: 检查汉化覆盖率
-        id: coverage
         if: steps.rebase.outputs.result == 'clean'
         run: |
           {
@@ -125,12 +139,14 @@ jobs:
         if: steps.rebase.outputs.result == 'clean'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.target.outputs.tag }}
+          REF: ${{ steps.target.outputs.ref }}
+          SHA: ${{ steps.target.outputs.sha }}
+          NEW: ${{ steps.target.outputs.new }}
           BRANCH: ${{ steps.rebase.outputs.branch }}
           BASE: ${{ steps.rebase.outputs.base }}
         run: |
           {
-            echo "上游发布了 \`$TAG\`，汉化提交已无冲突地 rebase 到该 tag，结果在分支 \`$BRANCH\`。"
+            echo "上游 \`${REF}@${SHA}\` 有 $NEW 个提交尚未纳入，汉化提交已无冲突地 rebase 过去，结果在分支 \`$BRANCH\`。"
             echo
             echo "同步前的默认分支位于 \`$BASE\`，未被改动。"
             echo
@@ -147,18 +163,22 @@ jobs:
             echo "   \`xcrun xcstringstool sync macos/Sources/Localizable.xcstrings --stringsdata ...\`"
             echo "3. 本地验证构建后把默认分支快进到 \`$BRANCH\`"
             echo "4. 运行「发布汉化版」workflow 出新版本"
+            echo
+            echo "关闭本 issue 后，下一轮定时同步才会继续往前跟。"
           } > /tmp/body.md
-          gh issue create --title "同步上游 $TAG：rebase 干净，待验证发布" --body-file /tmp/body.md
+          gh issue create --title "同步上游 ${REF}@${SHA}：rebase 干净，待验证发布" --body-file /tmp/body.md
 
       - name: rebase 冲突，开 issue
         if: steps.rebase.outputs.result == 'conflict'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.target.outputs.tag }}
+          REF: ${{ steps.target.outputs.ref }}
+          SHA: ${{ steps.target.outputs.sha }}
+          NEW: ${{ steps.target.outputs.new }}
           BASE: ${{ steps.rebase.outputs.base }}
         run: |
           {
-            echo "上游发布了 \`$TAG\`，自动 rebase 撞到冲突，已回滚，仓库未被改动（默认分支仍在 \`$BASE\`）。"
+            echo "上游 \`${REF}@${SHA}\` 有 $NEW 个提交尚未纳入，自动 rebase 撞到冲突，已回滚，仓库未被改动（默认分支仍在 \`$BASE\`）。"
             echo
             echo "## 冲突文件"
             echo
@@ -169,7 +189,8 @@ jobs:
             echo "## 本地处理"
             echo
             echo '```'
-            echo "tools/sync-upstream.sh $TAG"
+            echo "git fetch upstream"
+            echo "git rebase upstream/${REF}"
             echo '```'
             echo
             echo "按下面的顺序解冲突："
@@ -180,5 +201,7 @@ jobs:
             echo "- \`UpdateDelegate.swift\`：只保留自己的 \`feedURLString\`，其余跟上游"
             echo
             echo "解完后运行「发布汉化版」workflow 出新版本。"
+            echo
+            echo "关闭本 issue 后，下一轮定时同步才会继续往前跟。"
           } > /tmp/body.md
-          gh issue create --title "同步上游 $TAG：rebase 冲突待处理" --body-file /tmp/body.md
+          gh issue create --title "同步上游 ${REF}@${SHA}：rebase 冲突待处理" --body-file /tmp/body.md
