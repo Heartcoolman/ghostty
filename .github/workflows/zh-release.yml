@@ -185,7 +185,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           {
-            echo "Ghostty $VERSION 汉化版（build $BUILD）"
+            echo "Ghostty $VERSION 汉化版（build ${BUILD}）"
             echo
             echo "- 上游基点：\`$(git rev-parse --short HEAD)\`"
             echo "- 已安装的旧版本会通过应用内更新自动取到本版本"
