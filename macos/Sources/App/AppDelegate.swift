@@ -539,9 +539,9 @@ class AppDelegate: NSObject,
                 // `debugDescription` makes the hidden characters visible in the log.
                 Self.logger.warning("refusing to execute file with control characters path=\(filename.debugDescription, privacy: .public)")
                 let alert = NSAlert()
-                alert.messageText = "Cannot Execute File"
-                alert.informativeText = "This file's path contains hidden control characters, which could make Ghostty run a different command than the one shown."
-                alert.addButton(withTitle: "OK")
+                alert.messageText = String(localized: "Cannot Execute File")
+                alert.informativeText = String(localized: "This file's path contains hidden control characters, which could make Ghostty run a different command than the one shown.")
+                alert.addButton(withTitle: String(localized: "OK"))
                 alert.alertStyle = .warning
                 alert.runModal()
                 return false

@@ -2,26 +2,6 @@
   "sourceLanguage": "en",
   "strings": {
     "%@": {},
-    "%@ is attempting to read from the clipboard.\nThe current clipboard contents are shown below.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 正在尝试读取剪贴板。\n当前剪贴板内容如下所示。"
-          }
-        }
-      }
-    },
-    "%@ is attempting to write to the clipboard.\nThe content to write is shown below.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 正在尝试写入剪贴板。\n将要写入的内容如下所示。"
-          }
-        }
-      }
-    },
     "%lld%%": {},
     "-/%llu": {},
     "0": {},
@@ -125,18 +105,7 @@
         }
       }
     },
-    "An application": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "某个应用"
-          }
-        }
-      }
-    },
     "An application is attempting to read from the clipboard.\nThe current clipboard contents are shown below.": {
-      "extractionState": "stale",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -147,7 +116,6 @@
       }
     },
     "An application is attempting to write to the clipboard.\nThe content to write is shown below.": {
-      "extractionState": "stale",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -279,6 +247,16 @@
         }
       }
     },
+    "Cannot Execute File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法执行文件"
+          }
+        }
+      }
+    },
     "Caps Lock": {
       "localizations": {
         "zh-Hans": {
@@ -299,12 +277,32 @@
         }
       }
     },
+    "Change Tab Title...": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改标签页标题…"
+          }
+        }
+      }
+    },
     "Change Terminal Title": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "更改终端标题"
+          }
+        }
+      }
+    },
+    "Change Terminal Title...": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改终端标题…"
           }
         }
       }
@@ -385,6 +383,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭其他标签页？"
+          }
+        }
+      }
+    },
+    "Close Split": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭分屏"
           }
         }
       }
@@ -541,6 +549,16 @@
       }
     },
     "Control": {},
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
+          }
+        }
+      }
+    },
     "Copy Icon Config": {
       "localizations": {
         "zh-Hans": {
@@ -2012,6 +2030,26 @@
         }
       }
     },
+    "Reset Terminal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置终端"
+          }
+        }
+      }
+    },
+    "Reset Zoom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消放大"
+          }
+        }
+      }
+    },
     "Restart Later": {
       "localizations": {
         "zh-Hans": {
@@ -2427,6 +2465,16 @@
         }
       }
     },
+    "Terminal Read-only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端只读"
+          }
+        }
+      }
+    },
     "Terminal pane": {
       "localizations": {
         "zh-Hans": {
@@ -2777,6 +2825,16 @@
         }
       }
     },
+    "This file's path contains hidden control characters, which could make Ghostty run a different command than the one shown.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件路径包含隐藏的控制字符，可能导致 Ghostty 实际运行的命令与显示的命令不一致。"
+          }
+        }
+      }
+    },
     "This link will open in %@. Only continue if you recognize and trust the destination.": {
       "localizations": {
         "zh-Hans": {
@@ -2813,6 +2871,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "标题"
+          }
+        }
+      }
+    },
+    "Toggle Terminal Inspector": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换终端调试器"
           }
         }
       }
@@ -3038,6 +3106,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前还不能在图形界面中配置设置。如需修改设置，请编辑 $HOME/.config/ghostty/config.ghostty 文件并重新启动 Ghostty。"
+          }
+        }
+      }
+    },
+    "You have %lld windows with running processes. Do you want to review these windows before closing?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个窗口仍在运行进程。是否在关闭前逐个检查这些窗口？"
           }
         }
       }

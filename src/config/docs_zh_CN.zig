@@ -1265,6 +1265,13 @@ pub const @"gtk-single-instance" =
     \\测试单实例行为。
 ;
 
+pub const @"gtk-tabs-inverted" =
+    \\若为 true，每个标签页的关闭按钮显示在标签页的起始端（从左到右书写的语言中即左侧），
+    \\标签页图标显示在末端。该配置同时作用于标签栏与标签页预览。仅适用于 GTK。
+    \\
+    \\自 1.4.0 起可用。
+;
+
 pub const @"gtk-tabs-location" =
     \\决定 GTK 标签栏吸附在屏幕的哪一侧。支持 top、bottom 和 hidden，默认值为 top。
     \\
@@ -2914,6 +2921,64 @@ pub const @"vt-kam-allowed" =
     \\若为 true，允许在终端中使用 “KAM” 模式（ANSI 模式 2）。KAM 会应程序请求禁用键盘
     \\输入。该特性并不常见，不建议启用。此处不再进一步说明：需要 KAM 的人自然知道自己
     \\需要它；若不确定是否需要 KAM，那就是不需要。
+;
+
+pub const @"vt-window-resize-allowed" =
+    \\若为 true，允许运行中的程序通过 xterm 的 `CSI 8 ; rows ; columns t` 转义序列调整
+    \\窗口尺寸。某个参数为 0 或省略时，保持该维度的当前尺寸。小于 40 列 × 10 行的尺寸会被
+    \\提升到该值，防止程序把窗口缩小以隐藏其输出。
+    \\
+    \\以下情况会忽略该请求：终端位于分屏中、位于含多个标签页的窗口中、位于快速终端中，
+    \\或窗口尺寸由窗口管理器控制（例如全屏、最大化或平铺）。超出屏幕的尺寸会被钳制到
+    \\屏幕大小。
+    \\
+    \\默认禁用，因为该功能允许任意程序（包括运行在远程主机上的程序）改变窗口尺寸。
+    \\
+    \\自 1.4.0 起可用。
+;
+
+pub const @"vt-xt-checksum-extension" =
+    \\DECRQCRA（参见 `vt-xt-checksum-report`）所报告校验和的计算方式。该值是终端重置后
+    \\使用的计算方式，对应 xterm 的 `checksumExtension` 资源。运行中的程序可通过
+    \\XTCHECKSUM（`CSI Ps # y`）修改它，直到下一次重置。默认采用真实 DEC 终端的计算方式。
+    \\
+    \\可选值：
+    \\
+    \\  * `negate` - 报告取负后的总和，与 DEC 终端一致。
+    \\
+    \\  * `attributes` - 将粗体、下划线、闪烁、反色、隐藏与保护属性计入每个单元格的值。
+    \\
+    \\  * `trim` - 除区域内第一个单元格外，忽略普通空格。
+    \\
+    \\  * `undrawn` - 将从未写入过的单元格按空格计入，而不是跳过。
+    \\
+    \\  * `full` - 使用每个单元格的完整码点，而不是 DEC 的 8 位值。
+    \\
+    \\在取值前加 `no-` 前缀可禁用该项。例如 esctest 以 `--xterm-checksum` 运行时期望
+    \\`no-negate,no-attributes,no-trim,full`，即 xterm 的 `checksumExtension: 23`。
+    \\
+    \\xterm 资源各位的含义见其
+    \\[man 手册](https://github.com/ThomasDickey/xterm-snapshots/blob/xterm-411/xterm.man#L2870-L2896)
+    \\与[控制序列文档](https://github.com/ThomasDickey/xterm-snapshots/blob/xterm-411/ctlseqs.ms#L2562-L2569)；
+    \\当这些文档与 xterm 的
+    \\[实现](https://github.com/ThomasDickey/xterm-snapshots/blob/xterm-411/screen.c#L3162-L3290)
+    \\不一致时，Ghostty 以实现为准。文档称第 3 位用于忽略从未写入过的单元格，但 xterm
+    \\默认即跳过这些单元格，设置该位后反而将其按空格计入，即此处的 `undrawn`。文档还列出了
+    \\xterm 并未实现的第 5 位。
+    \\
+    \\自 1.4.0 起可用。
+;
+
+pub const @"vt-xt-checksum-report" =
+    \\启用或禁用校验和报告（DECRQCRA，`CSI Pi ; Pg ; Pt ; Pl ; Pb ; Pr * y`）。该转义
+    \\序列允许运行中的程序请求屏幕某一区域的校验和，终端测试套件用它检查屏幕内容。
+    \\
+    \\默认禁用，因为程序可以逐个单元格请求校验和，从而读回屏幕上的全部内容，包括其他
+    \\程序的输出。
+    \\
+    \\禁用期间，用于修改校验和计算方式的 XTCHECKSUM（`CSI Ps # y`）同样会被忽略。
+    \\
+    \\自 1.4.0 起可用。
 ;
 
 pub const @"wait-after-command" =
